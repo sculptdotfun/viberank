@@ -2247,10 +2247,10 @@ export class SupabaseStatsService implements StatsService {
       p_month: month,
       p_username: username,
     });
-    if (error || !data) {
-      if (error) console.error("get_user_month_stats failed:", error.message);
-      return null;
-    }
+    // Thrown, not null: null means "no usage that month" and the page turns
+    // it into a 404 that stays cached for an hour.
+    if (error) throw new Error(`get_user_month_stats failed: ${error.message}`);
+    if (!data) return null;
     const stats = data as UserMonthStats;
     return stats.activeDays > 0 ? stats : null;
   }

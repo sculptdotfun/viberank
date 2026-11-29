@@ -28,13 +28,12 @@ function monthLabel(month: string): string {
   return `${MONTHS[m - 1]} ${y}`;
 }
 
+// A failed read is left to throw. Swallowing it into null made a database
+// timeout look like "no usage", and that 404 was then cached for the hour;
+// an error is not cached, so the next request tries again.
 const getWrapped = cache(async (month: string, username: string): Promise<UserMonthStats | null> => {
-  try {
-    const dataLayer = await getServerDataLayer();
-    return await dataLayer.stats.getUserMonthStats(month, username);
-  } catch {
-    return null;
-  }
+  const dataLayer = await getServerDataLayer();
+  return dataLayer.stats.getUserMonthStats(month, username);
 });
 
 export async function generateMetadata({ params }: WrappedParams): Promise<Metadata> {

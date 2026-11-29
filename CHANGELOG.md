@@ -31,6 +31,7 @@ viberank now runs in weeks. Launch post: [/blog/viberank-v2-weekly-league](https
 - The "Wrapped 2026" link in the nav, footer and home page returned 404. `/wrapped/2026` now takes you to your own Wrapped or lets you look up a handle.
 - The v2 home dropped the Tako banner. It is back, with the same wording, dismissal and `tako_clicked` tracking; the footer's Tako link is now tracked too (`placement: "footer"`).
 - The home page's monthly data strip had no link to `/stats`; it has one now.
+- Monthly Wrapped no longer serves a database timeout as "no usage" for an hour: a failed read is an error that the next request retries, and the month is read through the date index (migration 028).
 
 ## CLI 1.14.0, MCP 1.3.0 and a Claude Code plugin — the week, in your terminal (November 2026)
 

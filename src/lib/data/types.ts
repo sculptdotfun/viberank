@@ -472,7 +472,7 @@ export interface StatsService {
   getSiteStats(): Promise<SiteStats | null>;
   /** One month's aggregates via get_month_stats() (migration 013); null if unavailable. */
   getMonthStats(month: string): Promise<MonthStats | null>;
-  /** One user's month via get_user_month_stats() (migration 015); null if unavailable or empty. */
+  /** One user's month via get_user_month_stats() (migrations 015, 028); null when they have no usage that month, throws when the read fails. */
   getUserMonthStats(month: string, username: string): Promise<UserMonthStats | null>;
   /** Raw rows for the /calculator spend curve. */
   getSpendRows(): Promise<import("@/lib/spend-curve").BurnRow[]>;
