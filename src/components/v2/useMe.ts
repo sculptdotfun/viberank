@@ -7,7 +7,8 @@
 // prints after a sync, remembered for next time), then the remembered handle.
 import { useEffect, useState } from "react";
 import { useSession } from "next-auth/react";
-import type { Standing } from "@/lib/v2/contract";
+import type { Standing, WeekRecap } from "@/lib/v2/contract";
+import { recapNudgeWeek } from "@/lib/v2/week";
 
 const KEY = "vr_me";
 /** A GitHub handle, as the CLI link and the Wrapped lookup accept it. */
@@ -82,4 +83,52 @@ export function useStanding(me: string | null, initial?: Standing | null): Stand
   }, [me, initial]);
 
   return standing;
+}
+
+const RECAP_DISMISSED_KEY = "vr_recap_dismissed";
+
+function readRecapDismissed(): string | null {
+  try {
+    return window.localStorage.getItem(RECAP_DISMISSED_KEY);
+  } catch {
+    return null;
+  }
+}
+
+/** Remembers that a week's recap line was closed or followed, so it does not come back. */
+export function dismissRecap(weekId: string) {
+  try {
+    window.localStorage.setItem(RECAP_DISMISSED_KEY, weekId);
+  } catch {
+    // storage blocked: the line returns on the next visit, which is harmless
+  }
+}
+
+/** Last week's id while its recap is worth offering (see recapNudgeWeek); read after mount, as it needs the clock and storage. */
+export function useRecapNudgeWeek(enabled: boolean): string | null {
+  const [weekId, setWeekId] = useState<string | null>(null);
+  useEffect(() => {
+    setWeekId(enabled ? recapNudgeWeek(new Date(), readRecapDismissed()) : null);
+  }, [enabled]);
+  return weekId;
+}
+
+/** Last week's recap for a handle, only inside the nudge window; null otherwise, on 404 or on any failure. */
+export function useLastRecap(me: string | null): WeekRecap | null {
+  const weekId = useRecapNudgeWeek(Boolean(me));
+  const [recap, setRecap] = useState<WeekRecap | null>(null);
+
+  useEffect(() => {
+    if (!me || !weekId) return setRecap(null);
+    const ctrl = new AbortController();
+    fetch(`/api/v2/recap/${encodeURIComponent(me)}/${weekId}`, { signal: ctrl.signal })
+      .then((res) => (res.ok ? (res.json() as Promise<WeekRecap>) : null))
+      .then((data) => setRecap(data && data.week?.id === weekId ? data : null))
+      .catch(() => {
+        // aborted or offline: no line, the board is unaffected
+      });
+    return () => ctrl.abort();
+  }, [me, weekId]);
+
+  return recap;
 }

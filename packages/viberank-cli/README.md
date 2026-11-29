@@ -43,6 +43,8 @@ Check the code matches, sign in with GitHub and click **Approve**. The terminal 
 
 Weeks run Monday to Sunday, UTC. Only GitHub-verified, human-scale entries are on the Ranked board; anything else shows its board (Open or Fleets) and why. Against a server without weekly standings, the CLI prints the lifetime rank as before.
 
+From Monday 12:00 to Wednesday UTC, once a week has closed and frozen, the first submit on each machine adds one line with that week's final result and its recap card: `Week 48 final: #12 on Ranked · recap: https://www.viberank.app/recap/2026-W48/you`. It is shown once per week (remembered in `~/.viberank/config.json`), never in `--quiet` runs, and skipped silently if the site does not answer within 2 seconds.
+
 Each submit also saves `~/.viberank/standing.json`, which `status --format` and the Claude Code plugin's status line read without touching the network.
 
 If ccusage finds no usage at all, nothing is submitted, and the CLI says where ccusage looked and the usual reasons it came back empty (a different machine, WSL versus Windows, a custom config folder).

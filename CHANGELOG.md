@@ -1,5 +1,11 @@
 # Changelog
 
+## CLI 1.15.0 and the site — your recap card is ready (November 2026)
+
+### Added
+- **Last week's result, where you already look.** From Monday 12:00 UTC (when the closed week freezes) to the end of Wednesday, a known visitor with a recap for last week sees one line under their row on the weekly board: "Week 48 closed: you finished #12 on Ranked. Your recap card →". The profile owner sees the same link in the this-week block. It can be dismissed, and goes away for that week once followed. Clicks are tracked as `recap_prompt_click` (`source`: `board` or `profile`).
+- **CLI 1.15.0: the same line after a submit**, once per closed week per machine (remembered in `~/.viberank/config.json`): `Week 48 final: #12 on Ranked · recap: https://www.viberank.app/recap/2026-W48/you`. Read from `GET /api/v2/recap/{username}/{weekId}` in parallel with the standing, with a 2-second timeout; nothing is printed on a 404 or any failure, and `--quiet` runs (autosubmit, the Claude Code plugin) never fetch it.
+
 ## v2: the weekly league (November 2026)
 
 viberank now runs in weeks. Launch post: [/blog/viberank-v2-weekly-league](https://www.viberank.app/blog/viberank-v2-weekly-league).

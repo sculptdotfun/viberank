@@ -153,3 +153,75 @@ export function usernameFromProfileUrl(profileUrl) {
     return null;
   }
 }
+
+/* ---------- last week's recap, Monday to Wednesday ---------- */
+
+const DAY_MS = 86_400_000;
+/** WEEK_GRACE_HOURS in src/lib/v2/contract.ts: a closed week takes late days this long. */
+const GRACE_MS = 12 * 3_600_000;
+/** RECAP_NUDGE_DAYS in src/lib/v2/week.ts: Monday to Wednesday. */
+const RECAP_DAYS = 3;
+
+/** Monday 00:00 UTC of the week holding `date`, in ms. */
+function mondayOf(date) {
+  const midnight = Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate());
+  return midnight - ((new Date(midnight).getUTCDay() + 6) % 7) * DAY_MS;
+}
+
+/** ISO week id ("2026-W48") holding a UTC instant; the same arithmetic as weekIdOf in src/lib/v2/week.ts. */
+export function isoWeekId(date) {
+  const monday = mondayOf(date);
+  // The ISO year is the year of the week's Thursday; week 1 holds 4 January.
+  const year = new Date(monday + 3 * DAY_MS).getUTCFullYear();
+  const week = Math.round((monday - mondayOf(new Date(Date.UTC(year, 0, 4)))) / (7 * DAY_MS)) + 1;
+  return `${year}-W${String(week).padStart(2, '0')}`;
+}
+
+/** The most recently closed week: the one holding last Sunday. */
+export function lastClosedWeekId(now = new Date()) {
+  return isoWeekId(new Date(mondayOf(now) - DAY_MS));
+}
+
+/**
+ * Last week's id when its recap is due an announcement, else null: from
+ * Monday 12:00 UTC (before that late days can still move the rank) to the
+ * end of Wednesday, and not if this machine already announced that week.
+ */
+export function recapToAnnounce(now, announced) {
+  const intoWeek = now.getTime() - mondayOf(now);
+  if (intoWeek < GRACE_MS || intoWeek >= RECAP_DAYS * DAY_MS) return null;
+  const weekId = lastClosedWeekId(now);
+  return weekId === announced ? null : weekId;
+}
+
+/**
+ * GET /api/v2/recap/{username}/{weekId} (a WeekRecap, which extends
+ * Standing), or null on 404, a bad shape, an error or the short timeout.
+ * Never throws: a submit must not wait on or fail over this.
+ */
+export async function fetchRecap(site, username, weekId, { fetch: fetchImpl, timeoutMs = 2000, version = '' }) {
+  if (!username || !weekId) return null;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const res = await fetchImpl(`${site}/api/v2/recap/${encodeURIComponent(username)}/${encodeURIComponent(weekId)}`, {
+      headers: { Accept: 'application/json', 'X-Viberank-Client': `cli/${version}` },
+      signal: controller.signal,
+    });
+    if (!res.ok) return null;
+    const body = await res.json();
+    return isStanding(body) && body.week.id === weekId ? body : null;
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/** "Week 48 final: #12 on Ranked · recap: https://…"; no rank clause without a rank. */
+export function recapLine(recap, site, { paint = plain } = {}) {
+  const p = { ...plain, ...paint };
+  const place = recap.rank === null ? '' : `: ${p.accent(`#${recap.rank}`)} on ${p.bold(CLASS_LABEL[recap.cls])}`;
+  const url = recapUrl(site, recap.week.id, recap.username);
+  return `${p.bold(`Week ${weekNumber(recap.week.id)} final`)}${place} ${p.gray('·')} recap: ${p.green(url)}`;
+}

@@ -104,6 +104,9 @@ export const bracketToggled = (on: boolean) => emit("bracket_toggle", { on });
 /** A share card was shared. `card` says which: the week recap or Wrapped. */
 export type ShareMethod = "x" | "copy" | "download";
 export const recapShared = (method: ShareMethod, card: "week" | "wrapped") => emit("recap_share", { method, card });
+/** The "your recap card" line was followed; `source` says where it was shown. */
+export type RecapPromptSource = "board" | "profile";
+export const recapPromptClicked = (source: RecapPromptSource) => emit("recap_prompt_click", { source });
 /** README badge markdown copied, for the week or all-time. */
 export const badgeCopied = (range: "week" | "all") => emit("badge_copy", { range });
 

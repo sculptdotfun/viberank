@@ -4,6 +4,7 @@ import Link from "next/link";
 import type { Standing } from "@/lib/v2/contract";
 import CopyBadge from "./CopyBadge";
 import ChallengeButton from "./ChallengeButton";
+import { ProfileRecapNudge } from "./RecapNudge";
 import { WeekBars } from "./parts";
 import { CLASS_LABEL, closesIn, dayRange, movement, planEq, recapPath, tokens, usd, weekNumber, wrappedPath } from "./format";
 
@@ -120,7 +121,8 @@ export default function ThisWeek({
                 : "The week runs Monday to Sunday, UTC. One submission puts this profile on the board."}
           </p>
         </div>
-        <div className="border-t border-line pt-5">
+        <div className="border-t border-line pt-5 flex flex-col gap-3">
+          {standing && <ProfileRecapNudge username={username} standing={standing} />}
           <Actions username={username} standing={standing} />
         </div>
       </section>
@@ -180,7 +182,8 @@ export default function ThisWeek({
         </p>
       )}
 
-      <div className="border-t border-line pt-5">
+      <div className="border-t border-line pt-5 flex flex-col gap-3">
+        <ProfileRecapNudge username={username} standing={s} />
         <Actions username={username} standing={s} />
       </div>
     </section>

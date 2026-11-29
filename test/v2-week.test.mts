@@ -99,5 +99,21 @@ console.log("[5] Other windows");
   eq("addDays crosses a month", week.addDays("2026-11-29", 3), "2026-12-02");
 }
 
+console.log("[6] Last closed week and the recap nudge window");
+{
+  eq("last closed week on a Wednesday", week.lastClosedWeekId(WED), "2026-W47");
+  eq("Monday 00:00 already counts the week before as closed", week.lastClosedWeekId(new Date("2026-11-30T00:00:00Z")), "2026-W48");
+  eq("Sunday night still points at the week before", week.lastClosedWeekId(new Date("2026-11-29T23:59:59Z")), "2026-W47");
+  eq("across a year boundary", week.lastClosedWeekId(new Date("2027-01-05T12:00:00Z")), "2026-W53");
+  eq("closed on Monday morning but not frozen: nothing", week.recapNudgeWeek(new Date("2026-11-30T11:59:59Z")), null);
+  eq("Monday at the freeze: last week", week.recapNudgeWeek(new Date("2026-11-30T12:00:00Z")), "2026-W48");
+  eq("Wednesday night: still open", week.recapNudgeWeek(new Date("2026-12-02T23:59:59Z")), "2026-W48");
+  eq("Thursday: closed", week.recapNudgeWeek(new Date("2026-12-03T00:00:00Z")), null);
+  eq("Sunday: closed", week.recapNudgeWeek(new Date("2026-11-29T15:00:00Z")), null);
+  eq("dismissed this week: nothing", week.recapNudgeWeek(new Date("2026-12-01T09:00:00Z"), "2026-W48"), null);
+  eq("dismissed an older week: shown again", week.recapNudgeWeek(new Date("2026-12-01T09:00:00Z"), "2026-W47"), "2026-W48");
+  eq("first Tuesday of 2027 points at 2026-W53", week.recapNudgeWeek(new Date("2027-01-05T08:00:00Z")), "2026-W53");
+}
+
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed === 0 ? 0 : 1);
