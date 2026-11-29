@@ -10,7 +10,8 @@ import { useSession } from "next-auth/react";
 import type { Standing } from "@/lib/v2/contract";
 
 const KEY = "vr_me";
-const HANDLE = /^[A-Za-z0-9](?:[A-Za-z0-9._-]{0,38})$/;
+/** A GitHub handle, as the CLI link and the Wrapped lookup accept it. */
+export const HANDLE = /^[A-Za-z0-9](?:[A-Za-z0-9._-]{0,38})$/;
 
 export type MeSource = "session" | "link" | "remembered";
 

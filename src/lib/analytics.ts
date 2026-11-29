@@ -92,5 +92,5 @@ export const recapShared = (method: ShareMethod, card: "week" | "wrapped") => em
 export const badgeCopied = (range: "week" | "all") => emit("badge_copy", { range });
 
 /** Page views worth a funnel step of their own; fired once on mount by <TrackView>. */
-export type ViewEvent = "wrapped_view" | "week_archive_view";
+export type ViewEvent = "wrapped_view" | "wrapped_landing_view" | "week_archive_view";
 export const viewTracked = (event: ViewEvent, props?: Props) => emit(event, props);
