@@ -23,6 +23,9 @@ viberank now runs in weeks. Launch post: [/blog/viberank-v2-weekly-league](https
 - **CLI 1.14, MCP 1.3 and the Claude Code plugin**: weekly standing after every submit, `status` for status lines, `get_standing`, and sync at session end. Details in the [entry below](#cli-1140-mcp-130-and-a-claude-code-plugin--the-week-in-your-terminal-november-2026).
 - **New post:** `/blog/viberank-v2-weekly-league`. `/blog/how-viberank-checks-submissions` now explains Ranked, Open, Fleets and the weekly freeze.
 
+### Fixed
+- The "Wrapped 2026" link in the nav, footer and home page returned 404. `/wrapped/2026` now takes you to your own Wrapped or lets you look up a handle.
+
 ## CLI 1.14.0, MCP 1.3.0 and a Claude Code plugin — the week, in your terminal (November 2026)
 
 ### Added

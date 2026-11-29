@@ -18,8 +18,8 @@ const toolEntries: MetadataRoute.Sitemap = FEATURED_TOOLS.map((t) => ({
   priority: 0.8,
 }));
 
-// v2 boards beside the weekly home: the lifetime board and the Fleets board.
-const boardEntries: MetadataRoute.Sitemap = ["records", "fleets"].map((path) => ({
+// v2 pages beside the weekly home: the lifetime board, the Fleets board and Wrapped.
+const boardEntries: MetadataRoute.Sitemap = ["records", "fleets", "wrapped/2026"].map((path) => ({
   url: `${SITE}/${path}`,
   lastModified: new Date(),
   changeFrequency: "daily" as const,
