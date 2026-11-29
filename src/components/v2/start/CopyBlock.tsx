@@ -2,19 +2,23 @@
 
 import { useRef, useState } from "react";
 import { Check, Copy } from "lucide-react";
+import { cliCommandCopied, type CopySource } from "@/lib/analytics";
 
 /**
  * One copyable snippet: a command line (with a `$`/`>` prompt) or a block of
  * text such as the agent prompt. Falls back to selecting the text when the
- * clipboard is refused, so a manual copy is one keystroke.
+ * clipboard is refused, so a manual copy is one keystroke. `source` is
+ * required so no block on the join pages can ship untracked.
  */
 export default function CopyBlock({
   text,
+  source,
   prompt,
   multiline = false,
   label = "Copy",
 }: {
   text: string;
+  source: CopySource;
   prompt?: string;
   multiline?: boolean;
   label?: string;
@@ -25,6 +29,7 @@ export default function CopyBlock({
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(text);
+      cliCommandCopied(source);
       setCopied(true);
       window.setTimeout(() => setCopied(false), 1400);
     } catch {

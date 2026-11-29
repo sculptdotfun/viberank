@@ -159,7 +159,7 @@ export function JoinSteps({ handle }: { handle: string }) {
   return (
     <section className="border border-line-2 rounded-[14px] bg-panel p-5 sm:p-6 flex flex-col gap-3">
       <p className="font-mono text-[12.5px] text-ink-3 m-0">{handle}, join in ten seconds</p>
-      <CopyBlock text={CLI_COMMAND} prompt="$" />
+      <CopyBlock text={CLI_COMMAND} source="vs_cli" prompt="$" />
       <p className="text-[13.5px] text-ink-2 m-0">
         Reads your usage locally with ccusage and shows your rank this week. Only daily totals leave your machine; never
         prompts or code.
@@ -167,8 +167,8 @@ export function JoinSteps({ handle }: { handle: string }) {
       <details className="text-[13.5px] text-ink-2">
         <summary className="cursor-pointer font-mono text-xs text-ink-3 hover:text-ink">Use Claude Code? The plugin puts your rank in the status line</summary>
         <div className="flex flex-col gap-2 mt-3">
-          <CopyBlock text={PLUGIN_MARKETPLACE_COMMAND} prompt=">" />
-          <CopyBlock text={PLUGIN_INSTALL_COMMAND} prompt=">" />
+          <CopyBlock text={PLUGIN_MARKETPLACE_COMMAND} source="vs_plugin" prompt=">" />
+          <CopyBlock text={PLUGIN_INSTALL_COMMAND} source="vs_plugin" prompt=">" />
         </div>
       </details>
       <Link href="/start" className="vr-more self-start text-[13.5px]">Every way to join, and what is sent →</Link>

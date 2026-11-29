@@ -39,7 +39,23 @@ export const submitOpened = (from: string) => emit("submit_opened", { from });
  * Which copy button was pressed. Only the modal's fired before, so the hero
  * and sidebar buttons, the first ones most visitors see, were invisible.
  */
-export type CopySource = "hero" | "sidebar" | "profile" | "profile_not_found" | "modal" | "upload_success" | "closing";
+export type CopySource =
+  | "hero"
+  | "sidebar"
+  | "profile"
+  | "profile_not_found"
+  | "modal"
+  | "upload_success"
+  | "closing"
+  // /start, one per kind of block, so the join funnel shows which way people pick.
+  | "start_cli"
+  | "start_plugin"
+  | "start_statusline"
+  | "start_agent_prompt"
+  | "start_export"
+  // /vs invite page: the short version of /start.
+  | "vs_cli"
+  | "vs_plugin";
 
 /** `npx viberank-cli` copied — the CLI path's intent signal. */
 export const cliCommandCopied = (source: CopySource) => emit("cli_command_copied", { source });
@@ -92,5 +108,5 @@ export const recapShared = (method: ShareMethod, card: "week" | "wrapped") => em
 export const badgeCopied = (range: "week" | "all") => emit("badge_copy", { range });
 
 /** Page views worth a funnel step of their own; fired once on mount by <TrackView>. */
-export type ViewEvent = "wrapped_view" | "wrapped_landing_view" | "week_archive_view";
+export type ViewEvent = "wrapped_view" | "wrapped_landing_view" | "week_archive_view" | "start_view";
 export const viewTracked = (event: ViewEvent, props?: Props) => emit(event, props);

@@ -2,8 +2,11 @@ import Link from "next/link";
 import { FEATURED_TOOLS, toolLabel } from "@/lib/utils";
 import { TAKO_URL } from "@/lib/sponsor";
 import { BoardLink } from "./HomeVariant";
+import TakoLink from "./TakoLink";
 
-type FooterLink = { name: string; href: string; external?: boolean; board?: boolean };
+// `tako` renders through TakoLink so the footer placement is counted without
+// making the whole footer a client component.
+type FooterLink = { name: string; href: string; external?: boolean; board?: boolean; tako?: boolean };
 
 // "This week" follows VIBERANK_HOME ("/" or "/week"), so it renders through
 // BoardLink, which reads the flag the root layout passed down.
@@ -48,6 +51,8 @@ function Column({ title, links }: { title: string; links: FooterLink[] }) {
           <li key={l.href}>
             {l.board ? (
               <BoardLink>{l.name}</BoardLink>
+            ) : l.tako ? (
+              <TakoLink placement="footer">{l.name}</TakoLink>
             ) : l.external ? (
               <a href={l.href} target="_blank" rel="noopener noreferrer">{l.name}</a>
             ) : (
@@ -66,7 +71,7 @@ export default function Footer() {
     { name: "GitHub", href: "https://github.com/sculptdotfun/viberank", external: true },
     { name: "viberank-cli on npm", href: "https://www.npmjs.com/package/viberank-cli", external: true },
     { name: "ccusage", href: "https://github.com/ryoppippi/ccusage", external: true },
-    { name: "Tako: run many agents at once", href: TAKO_URL, external: true },
+    { name: "Tako: run many agents at once", href: TAKO_URL, tako: true },
     { name: "Report an issue", href: "https://github.com/sculptdotfun/viberank/issues", external: true },
   ];
   return (
