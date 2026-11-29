@@ -174,6 +174,12 @@ export function recapPath(weekId: string, username: string): string {
   return `/recap/${weekId}/${encodeURIComponent(username)}`;
 }
 
+/** "Week 48 closed: you finished #12 on Ranked. Your recap card →"; no rank clause without a rank. */
+export function recapNudgeText(weekId: string, rank: number | null, cls: BoardClass | null): string {
+  const place = rank !== null && cls ? `: you finished #${rank} on ${CLASS_LABEL[cls]}.` : ".";
+  return `Week ${weekNumber(weekId)} closed${place} Your recap card →`;
+}
+
 export function wrappedPath(username: string): string {
   return `/wrapped/2026/${encodeURIComponent(username)}`;
 }

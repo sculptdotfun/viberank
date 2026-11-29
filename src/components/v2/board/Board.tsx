@@ -6,6 +6,7 @@ import { FEATURED_TOOLS, toolLabel } from "@/lib/utils";
 import { boardViewed, bracketToggled } from "@/lib/analytics";
 import { FLEET_PLAN_EQ, type BoardClass, type BoardResult, type BoardRow as Row, type BoardWindow, type Standing } from "@/lib/v2/contract";
 import { valueHeader, weekNumber, weekRange, WINDOW_LABEL } from "../format";
+import { BoardRecapNudge } from "../share/RecapNudge";
 import { BoardHead, BoardRow, type RowContext } from "./BoardRow";
 import { queryFromUrl, useBoard, writeQueryToUrl, type BoardQuery, type BoardSource } from "./useBoard";
 
@@ -252,6 +253,8 @@ export default function Board({
             <BoardRow row={mine} ctx={ctx} you />
           </div>
         )}
+        {/* Last week's result belongs with "your standing", so it sits under the visitor's row. */}
+        {me && q.window === "week" && !lockedTool && <BoardRecapNudge me={me} />}
       </div>
       <div className="vr-foot">
         <span>API-equivalent dollars from ccusage. Not money paid.</span>

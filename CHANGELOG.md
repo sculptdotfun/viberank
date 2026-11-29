@@ -1,5 +1,11 @@
 # Changelog
 
+## CLI 1.15.0 and the site — your recap card is ready (November 2026)
+
+### Added
+- **Last week's result, where you already look.** From Monday 12:00 UTC (when the closed week freezes) to the end of Wednesday, a known visitor with a recap for last week sees one line under their row on the weekly board: "Week 48 closed: you finished #12 on Ranked. Your recap card →". The profile owner sees the same link in the this-week block. It can be dismissed, and goes away for that week once followed. Clicks are tracked as `recap_prompt_click` (`source`: `board` or `profile`).
+- **CLI 1.15.0: the same line after a submit**, once per closed week per machine (remembered in `~/.viberank/config.json`): `Week 48 final: #12 on Ranked · recap: https://www.viberank.app/recap/2026-W48/you`. Read from `GET /api/v2/recap/{username}/{weekId}` in parallel with the standing, with a 2-second timeout; nothing is printed on a 404 or any failure, and `--quiet` runs (autosubmit, the Claude Code plugin) never fetch it.
+
 ## v2: the weekly league (November 2026)
 
 viberank now runs in weeks. Launch post: [/blog/viberank-v2-weekly-league](https://www.viberank.app/blog/viberank-v2-weekly-league).
@@ -10,6 +16,8 @@ viberank now runs in weeks. Launch post: [/blog/viberank-v2-weekly-league](https
 - **"Under review" now holds an entry.** It keeps its profile and sits on Open until a maintainer clears it. Before, the badge was shown and the rank kept (#183).
 - **Closed weeks are frozen** 12 hours after they close. Late days update the profile and `/records`, never a finished week (migration 024; a Monday cron snapshots the week).
 - Weekly boards are aggregated in SQL instead of in app memory.
+- **The home page says what it is:** the hero now calls viberank a public leaderboard of Claude Code and Codex token usage that resets every Monday.
+- **The copy buttons on `/start` are tracked** as `cli_command_copied`, with one source per block (terminal, plugin, status line, agent prompt, export); the `/vs` join steps too.
 
 ### Added
 - **Your row pinned** on the board, with the gap to the person above and your bracket.
@@ -21,10 +29,15 @@ viberank now runs in weeks. Launch post: [/blog/viberank-v2-weekly-league](https
 - **README badge with weekly rank:** `/api/badge/{user}?style=v2&range=week` (also `7d` and `30d`, #198).
 - **Public read API:** `/api/v2/board`, `/api/v2/standing/{user}`, `/api/v2/recap/{user}/{week}`, `/api/v2/wrapped/{user}/{year}`. See the README.
 - **CLI 1.14, MCP 1.3 and the Claude Code plugin**: weekly standing after every submit, `status` for status lines, `get_standing`, and sync at session end. Details in the [entry below](#cli-1140-mcp-130-and-a-claude-code-plugin--the-week-in-your-terminal-november-2026).
+- **All-time records on the home page:** the lifetime top 25 under the weekly sections, linking each profile and `/records`. Left out when the load fails.
+- **A `start_view` event** on `/start`, so the join funnel has a first step.
 - **New post:** `/blog/viberank-v2-weekly-league`. `/blog/how-viberank-checks-submissions` now explains Ranked, Open, Fleets and the weekly freeze.
 
 ### Fixed
 - The "Wrapped 2026" link in the nav, footer and home page returned 404. `/wrapped/2026` now takes you to your own Wrapped or lets you look up a handle.
+- The v2 home dropped the Tako banner. It is back, with the same wording, dismissal and `tako_clicked` tracking; the footer's Tako link is now tracked too (`placement: "footer"`).
+- The home page's monthly data strip had no link to `/stats`; it has one now.
+- Monthly Wrapped no longer serves a database timeout as "no usage" for an hour: a failed read is an error that the next request retries, and the month is read through the date index (migration 028).
 
 ## CLI 1.14.0, MCP 1.3.0 and a Claude Code plugin — the week, in your terminal (November 2026)
 

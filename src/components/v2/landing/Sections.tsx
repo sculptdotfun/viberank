@@ -1,8 +1,9 @@
 // The landing sections under the board: how it runs itself, receipts, the
-// weekly card and Wrapped teaser, last month's data strip and the closing CTA.
+// weekly card and Wrapped teaser, last month's data strip, the all-time top 25
+// and the closing CTA.
 import Link from "next/link";
 import { FLEET_PLAN_EQ, PLAN_EQ_USD_PER_WEEK, type BoardResult, type BoardRow, type Standing } from "@/lib/v2/contract";
-import { countdown, money, plans, tokens, weekNumber, weekRange } from "../format";
+import { countdown, money, moneyCompact, plans, tokens, weekNumber, weekRange } from "../format";
 import { DayBarsCard, HandleAvatar } from "../board/parts";
 import { Countdown, CopyCommand } from "./bits";
 
@@ -245,11 +246,37 @@ export function DataStrip({ strip }: { strip: MonthStrip }) {
       <h2 className="vr-h2" id="index-h">What the board ran last month.</h2>
       <p className="vr-p">
         {strip.label}, from {strip.developers.toLocaleString("en-US")} developers. Free to cite under CC BY 4.0. <Link href="/data" className="vr-ul">Open data and API</Link>
+        {" · "}
+        <Link href="/stats" className="vr-ul">All stats →</Link>
       </p>
       <div className="vr-index">
         {strip.models.length > 0 && <div className="vr-ix"><h3>Share of spend by model</h3><Bars items={strip.models} /></div>}
         {strip.tools.length > 0 && <div className="vr-ix"><h3>Developers using each tool</h3><Bars items={strip.tools} /></div>}
       </div>
+    </section>
+  );
+}
+
+export type RecordRow = Pick<BoardRow, "rank" | "username" | "cost">;
+
+/** The lifetime top of /records as plain links, so the home links the long record too. */
+export function AllTimeRecords({ rows }: { rows: RecordRow[] }) {
+  return (
+    <section className="vr-sec" aria-labelledby="records-h">
+      <h2 className="vr-h2" id="records-h">All-time records.</h2>
+      <p className="vr-p">
+        The lifetime top {rows.length} by API-equivalent spend, everything synced since the first submission.{" "}
+        <Link href="/records" className="vr-ul">See all records →</Link>
+      </p>
+      <ol className="vr-rec">
+        {rows.map((r) => (
+          <li key={r.username}>
+            <span>{r.rank}</span>
+            <Link href={`/profile/${encodeURIComponent(r.username)}`}>@{r.username}</Link>
+            <span>{moneyCompact(r.cost)}</span>
+          </li>
+        ))}
+      </ol>
     </section>
   );
 }

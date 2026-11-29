@@ -5,12 +5,15 @@ import { useSession } from "next-auth/react";
 import NavBar from "@/components/NavBar";
 import Footer from "@/components/Footer";
 import SponsorSlot from "@/components/SponsorSlot";
+import AnnouncementBanner from "@/components/AnnouncementBanner";
 import Board from "@/components/v2/board/Board";
 import type { BoardSource } from "@/components/v2/board/useBoard";
 import Hero, { type SiteFacts } from "@/components/v2/landing/Hero";
-import { CardTeaser, Closing, DataStrip, HowItRuns, Receipts, type MonthStrip } from "@/components/v2/landing/Sections";
+import { AllTimeRecords, CardTeaser, Closing, DataStrip, HowItRuns, Receipts, type MonthStrip, type RecordRow } from "@/components/v2/landing/Sections";
 import { useMe, useStanding } from "@/components/v2/useMe";
 import { HOME_FAQS } from "@/lib/home-faqs";
+import { TAKO_URL } from "@/lib/sponsor";
+import { takoClicked } from "@/lib/analytics";
 import type { BoardResult, Standing } from "@/lib/v2/contract";
 
 export interface HomeClientProps {
@@ -18,6 +21,8 @@ export interface HomeClientProps {
   failed?: boolean;
   facts: SiteFacts | null;
   strip: MonthStrip | null;
+  /** The lifetime top 25; null or absent when the load failed, and the section is left out. */
+  records?: RecordRow[] | null;
   /** Dev preview only: a fixed visitor and standing, and a fixture board source. */
   preview?: { me: string | null; standing: Standing | null; source: BoardSource };
 }
@@ -42,7 +47,7 @@ function Faq() {
   );
 }
 
-export default function HomeClient({ board, failed = false, facts, strip, preview }: HomeClientProps) {
+export default function HomeClient({ board, failed = false, facts, strip, records = null, preview }: HomeClientProps) {
   const { status } = useSession();
   const signedIn = status === "authenticated";
   const detected = useMe();
@@ -53,6 +58,11 @@ export default function HomeClient({ board, failed = false, facts, strip, previe
   return (
     <div className="vr">
       <NavBar />
+      {/* Same id as the legacy home's banner, so a dismissal there holds here. */}
+      <AnnouncementBanner id="tako-2026-10" href={TAKO_URL} variant="v2" onOpen={() => takoClicked("home_banner")}>
+        <b>From the maker of viberank:</b> Tako, an open-source Mac terminal for running many Claude Code and Codex
+        agents at once. <span className="vr-ul">See it on GitHub →</span>
+      </AnnouncementBanner>
       {signedIn && !preview && <ClaimBanner />}
       <main className="vr-in">
         <Hero board={board} standing={standing} facts={facts} />
@@ -72,6 +82,7 @@ export default function HomeClient({ board, failed = false, facts, strip, previe
         <Receipts board={board} />
         <CardTeaser board={board} standing={standing} me={me} />
         {strip && <DataStrip strip={strip} />}
+        {records && records.length > 0 && <AllTimeRecords rows={records} />}
         <Faq />
         <Closing week={board.week} />
       </main>

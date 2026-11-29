@@ -122,8 +122,8 @@ export default function Hero({ board, standing, facts }: { board: BoardResult; s
         </div>
         <h1 className="vr-h1">The weekly league for AI coding.</h1>
         <p className="vr-lede">
-          Sync your Claude Code, Codex and OpenCode usage once. Every Monday the week closes, you get a rank among verified
-          people at your scale, and a card worth posting.
+          A public leaderboard of Claude Code, Codex and OpenCode token usage that resets every Monday. Sync once. When
+          the week closes you get a rank among verified people at your scale, and a card worth posting.
         </p>
         <div className="vr-cta">
           <CopyCommand source="hero" />

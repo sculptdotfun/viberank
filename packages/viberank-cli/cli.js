@@ -17,7 +17,7 @@ import { LINK_HINT, openBrowser, startLink, waitForApproval } from './lib/link.j
 import { CCUSAGE, generateReport, noUsageHelp, parseReport } from './lib/ccusage.js';
 import { SITE, describeWait, failureMessage, isVerifiedRefusal, networkErrorCode, postReport, submitHeaders } from './lib/submit.js';
 import { appendLog, formatLogLine, isOverdue, lastSuccess, timeAgo } from './lib/runlog.js';
-import { fetchStanding, meUrl, recapUrl, standingLines, toRecord, usernameFromProfileUrl } from './lib/standing.js';
+import { fetchRecap, fetchStanding, meUrl, recapLine, recapToAnnounce, recapUrl, standingLines, toRecord, usernameFromProfileUrl } from './lib/standing.js';
 import { STANDING_FILE, readStandingFile, statusLine, writeStandingFile } from './lib/statusline.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -797,12 +797,23 @@ async function refreshStanding(username) {
   return standing;
 }
 
+/**
+ * Last week's final result, Monday 12:00 to Wednesday UTC, once per closed
+ * week on this machine (`recapAnnounced` in config.json). Null outside that
+ * window, once announced, on 404 and on any failure; it waits 2s at most.
+ */
+async function lastWeekRecap(username) {
+  const weekId = recapToAnnounce(new Date(), readConfig().recapAnnounced);
+  return weekId ? fetchRecap(SITE, username, weekId, { fetch, version: CLI_VERSION }) : null;
+}
+
 const PAINT = { bold: chalk.bold, accent: chalk.yellow.bold, gray: chalk.gray, green: chalk.green, red: chalk.red, yellow: chalk.yellow };
 
 /** The week first: rank in class, movement, spend, the gap above; then the links. */
-function showWeek(result, standing) {
+function showWeek(result, standing, lastWeek = null) {
   console.log();
   for (const line of standingLines(standing, { paint: PAINT })) console.log(`  ${line}`);
+  if (lastWeek) console.log(`  ${recapLine(lastWeek, SITE, { paint: PAINT })}`);
   console.log(`\n  Recap:   ${chalk.green(recapUrl(SITE, standing.week.id, standing.username))}`);
   const profile = result.profileUrl || `${SITE}/profile/${encodeURIComponent(standing.username)}`;
   console.log(`  Profile: ${chalk.green(meUrl(profile, standing.username))}`);
@@ -813,8 +824,8 @@ function showWeek(result, standing) {
   if (result.notice) console.log(chalk.gray(result.notice) + '\n');
 }
 
-function showResult(result, weekly = null) {
-  if (weekly) return showWeek(result, weekly);
+function showResult(result, weekly = null, lastWeek = null) {
+  if (weekly) return showWeek(result, weekly, lastWeek);
   const st = result.standing;
   if (st && st.totalDevelopers > 0) {
     console.log(
@@ -892,8 +903,15 @@ async function main() {
   try {
     writeConfig({ lastSubmit: new Date().toISOString(), ...(githubUser ? { username: githubUser } : {}) });
   } catch { /* best effort */ }
-  const standing = await refreshStanding(signedInAs ?? usernameFromProfileUrl(result.profileUrl) ?? githubUser);
-  showResult(result, standing);
+  const landedAs = signedInAs ?? usernameFromProfileUrl(result.profileUrl) ?? githubUser;
+  // In parallel, so last week's line never adds to the wait for this week's.
+  const [standing, lastWeek] = await Promise.all([refreshStanding(landedAs), lastWeekRecap(landedAs)]);
+  showResult(result, standing, lastWeek);
+  if (standing && lastWeek) {
+    try {
+      writeConfig({ recapAnnounced: lastWeek.week.id });
+    } catch { /* best effort: at worst it is shown once more */ }
+  }
 
   if (plan === 'daily') {
     if (enableAutosubmit(9)) console.log(chalk.gray(`  ${keepLocalHistoryHint()}`));

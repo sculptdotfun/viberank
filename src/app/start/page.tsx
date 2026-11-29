@@ -5,6 +5,7 @@ import NavBar from "@/components/NavBar";
 import Footer from "@/components/Footer";
 import PageHead from "@/components/v2/PageHead";
 import CopyBlock from "@/components/v2/start/CopyBlock";
+import TrackView from "@/components/v2/TrackView";
 import UploadButton from "@/components/v2/start/UploadButton";
 import { currentWeek } from "@/components/v2/week";
 import { weekNumber } from "@/components/v2/format";
@@ -94,6 +95,7 @@ export default function StartPage() {
   return (
     <div className="vr">
       <NavBar />
+      <TrackView event="start_view" />
       <main className="vr-in">
         <PageHead eyebrow={<span suppressHydrationWarning>Week {wk} · closes Monday 00:00 UTC</span>} title="Join the weekly league.">
           Pick whichever way suits you; they all end in the same place: your rank this week, among people at your
@@ -110,7 +112,7 @@ export default function StartPage() {
             </>
           }
         >
-          <CopyBlock text={CLI_COMMAND} prompt="$" />
+          <CopyBlock text={CLI_COMMAND} source="start_cli" prompt="$" />
           <Note>Node 18+. Only totals leave the machine. Run it again any time; it never double-counts.</Note>
         </Way>
 
@@ -125,10 +127,10 @@ export default function StartPage() {
             </>
           }
         >
-          <CopyBlock text={PLUGIN_MARKETPLACE_COMMAND} prompt=">" />
-          <CopyBlock text={PLUGIN_INSTALL_COMMAND} prompt=">" />
+          <CopyBlock text={PLUGIN_MARKETPLACE_COMMAND} source="start_plugin" prompt=">" />
+          <CopyBlock text={PLUGIN_INSTALL_COMMAND} source="start_plugin" prompt=">" />
           <Note>Inside Claude Code. Then add the status line to ~/.claude/settings.json:</Note>
-          <CopyBlock text={PLUGIN_STATUSLINE_JSON} />
+          <CopyBlock text={PLUGIN_STATUSLINE_JSON} source="start_statusline" />
         </Way>
 
         <Way
@@ -136,7 +138,7 @@ export default function StartPage() {
           title="Let your agent do it"
           sub="Paste this into Claude Code, Codex or Cursor. It runs the CLI for you, reads back your rank, and asks before turning on daily sync."
         >
-          <CopyBlock text={AGENT_PROMPT} multiline label="Copy prompt" />
+          <CopyBlock text={AGENT_PROMPT} source="start_agent_prompt" multiline label="Copy prompt" />
         </Way>
 
         <Way
@@ -144,7 +146,7 @@ export default function StartPage() {
           title="Upload a file"
           sub="Make the export wherever your tools run, then sign in with GitHub and drop it in. A one-off: your rank stays where it was on the day you uploaded."
         >
-          <CopyBlock text={CCUSAGE_EXPORT_COMMAND} prompt="$" />
+          <CopyBlock text={CCUSAGE_EXPORT_COMMAND} source="start_export" prompt="$" />
           <div className="flex flex-wrap items-center gap-3">
             <UploadButton />
             <Note>Writes cc.json in the current folder.</Note>

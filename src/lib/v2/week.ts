@@ -130,6 +130,26 @@ export function previousWeekId(id: string): string {
   return shiftWeek(id, -1);
 }
 
+/** The most recently closed week: the one before the week holding `now`. */
+export function lastClosedWeekId(now: Date): string {
+  return previousWeekId(weekIdOf(now));
+}
+
+/** Days of a new week (Monday on) during which last week's recap is offered. */
+export const RECAP_NUDGE_DAYS = 3;
+
+/**
+ * Last week's id while its recap is worth a nudge, else null. Opens at the
+ * freeze (Monday 12:00 UTC: before it late days can still move the rank) and
+ * closes at the end of Wednesday. A week the visitor dismissed stays closed.
+ * The CLI's lib/standing.js applies the same rule.
+ */
+export function recapNudgeWeek(now: Date, dismissed: string | null = null): string | null {
+  const weekId = lastClosedWeekId(now);
+  if (!isFrozen(weekId, now) || weekdayIndex(now) >= RECAP_NUDGE_DAYS) return null;
+  return weekId === dismissed ? null : weekId;
+}
+
 /**
  * 1 = Monday … 7 = Sunday for a date inside the week; 0 when the date is
  * outside it.
