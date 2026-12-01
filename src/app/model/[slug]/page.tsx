@@ -22,25 +22,29 @@ interface Params {
   params: Promise<{ slug: string }>;
 }
 
-async function loadModels(): Promise<ModelEconomics[]> {
+// null means the stats read failed (timeout, RPC error), which is not the same
+// as "no such model": each caller decides how to degrade.
+async function loadModels(): Promise<ModelEconomics[] | null> {
   try {
     const dataLayer = await getServerDataLayer();
     const site = await dataLayer.stats.getSiteStats();
-    if (!site) return [];
+    if (!site) return null;
     return buildModelEconomics(site.modelSpend ?? [], site.models ?? []);
-  } catch {
-    return [];
+  } catch (err) {
+    console.error("model page: site stats unavailable", err);
+    return null;
   }
 }
 
 export async function generateStaticParams() {
-  return publishableModels(await loadModels()).map((m) => ({ slug: m.slug }));
+  // A failed read must not fail the build; pages then render on demand.
+  return publishableModels((await loadModels()) ?? []).map((m) => ({ slug: m.slug }));
 }
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const { slug } = await params;
   const all = await loadModels();
-  const model = all.find((m) => m.slug === slug);
+  const model = all?.find((m) => m.slug === slug);
   if (!model) return {};
 
   const title = `${model.name} — What Developers Actually Spend`;
@@ -77,6 +81,9 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 export default async function ModelPage({ params }: Params) {
   const { slug } = await params;
   const all = await loadModels();
+  // Throw rather than 404: ISR keeps serving the last good page and retries,
+  // where notFound() would cache a 404 for a real model for an hour.
+  if (!all) throw new Error("model page: site stats unavailable");
   const model = all.find((m) => m.slug === slug);
   if (!model) notFound();
 
