@@ -1,5 +1,11 @@
 # Changelog
 
+## Site — headline stats no longer time out (December 2026)
+
+### Fixed
+- Site-wide and monthly stats are read from a cache instead of being recomputed from every daily row on each page build (migration 029). A read takes about a millisecond instead of up to 8 seconds; the numbers can be up to 15 minutes old (6 hours for closed months). Under load the old query hit the database timeout, and pages fell back to "no data".
+- Model pages (`/model/{slug}`) and monthly reports (`/stats/monthly/{month}`) no longer serve a database timeout as a 404 for an hour: a failed read is an error, the last good page keeps being served, and the next request retries.
+
 ## CLI 1.15.0 and the site — your recap card is ready (November 2026)
 
 ### Added

@@ -104,7 +104,10 @@ export default async function MonthReportPage({ params }: MonthParams) {
   if (!/^\d{4}-\d{2}$/.test(month)) notFound();
 
   const stats = await getMonth(month);
-  if (!stats || stats.users === 0) notFound();
+  // null is a failed read, not an empty month: throw so ISR keeps the last
+  // good page instead of caching a 404 for an hour.
+  if (!stats) throw new Error(`monthly report: stats unavailable for ${month}`);
+  if (stats.users === 0) notFound();
 
   const label = monthLabel(month);
   const prev = shiftMonth(month, -1);
