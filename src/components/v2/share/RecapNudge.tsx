@@ -1,8 +1,8 @@
 "use client";
 
-// "Your recap is ready": one line, Monday 12:00 to Wednesday UTC, pointing a
-// known visitor at last week's card. Cards were viewed but almost never
-// shared because nobody was told they existed.
+// "Your recap is ready": one line, from one Monday 12:00 UTC freeze to the
+// next, pointing a known visitor at the last frozen week's card. Cards were
+// viewed but almost never shared because nobody was told they existed.
 import Link from "next/link";
 import { useState } from "react";
 import { recapPromptClicked, type RecapPromptSource } from "@/lib/analytics";
@@ -71,7 +71,9 @@ export function ProfileRecapNudge({ username, standing }: { username: string; st
   const { me } = useMe();
   const owner = Boolean(me && me.toLowerCase() === username.toLowerCase());
   const weekId = useRecapNudgeWeek(owner && hadUsageLastWeek(standing));
-  // A cached standing from before Monday would name the wrong week.
+  // A cached standing from before Monday would name the wrong week. Between
+  // Monday 00:00 and the freeze this also hides the line, since the streak
+  // check below reads the week that is still settling.
   if (!weekId || weekId !== previousWeekId(standing.week.id)) return null;
   return (
     <NudgeLine

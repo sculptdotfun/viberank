@@ -135,19 +135,34 @@ export function lastClosedWeekId(now: Date): string {
   return previousWeekId(weekIdOf(now));
 }
 
-/** Days of a new week (Monday on) during which last week's recap is offered. */
-export const RECAP_NUDGE_DAYS = 3;
+/** The most recent week whose result is final: last week from its freeze on, else the week before. */
+export function lastFrozenWeekId(now: Date): string {
+  const closed = lastClosedWeekId(now);
+  return isFrozen(closed, now) ? closed : previousWeekId(closed);
+}
 
 /**
- * Last week's id while its recap is worth a nudge, else null. Opens at the
- * freeze (Monday 12:00 UTC: before it late days can still move the rank) and
- * closes at the end of Wednesday. A week the visitor dismissed stays closed.
- * The CLI's lib/standing.js applies the same rule.
+ * The week whose recap the site offers, else null: always the last frozen
+ * week, so the line runs from one freeze (Monday 12:00 UTC) to the next. A
+ * week the visitor dismissed stays closed.
  */
 export function recapNudgeWeek(now: Date, dismissed: string | null = null): string | null {
-  const weekId = lastClosedWeekId(now);
-  if (!isFrozen(weekId, now) || weekdayIndex(now) >= RECAP_NUDGE_DAYS) return null;
+  const weekId = lastFrozenWeekId(now);
   return weekId === dismissed ? null : weekId;
+}
+
+/** Days of a new week (Monday on) during which the CLI announces last week's recap. */
+export const CLI_RECAP_DAYS = 3;
+
+/**
+ * The CLI's window, kept short because it prints in the terminal: last week's
+ * id from the freeze to the end of Wednesday, else null. The CLI's
+ * lib/standing.js applies the same rule (test/cli-recap.test.mts checks it).
+ */
+export function cliRecapWeek(now: Date, announced: string | null = null): string | null {
+  const weekId = lastClosedWeekId(now);
+  if (!isFrozen(weekId, now) || weekdayIndex(now) >= CLI_RECAP_DAYS) return null;
+  return weekId === announced ? null : weekId;
 }
 
 /**
