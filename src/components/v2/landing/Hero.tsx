@@ -120,7 +120,7 @@ export default function Hero({ board, standing, facts }: { board: BoardResult; s
             closes Monday 00:00 UTC, <Countdown closesAt={board.week.closesAt} initial={countdown(board.week.closesAt)} /> left
           </span>
         </div>
-        <h1 className="vr-h1">The weekly league for AI coding.</h1>
+        <h1 className="vr-h1">The weekly leaderboard for Claude Code and AI coding.</h1>
         <p className="vr-lede">
           A public leaderboard of Claude Code, Codex and OpenCode token usage that resets every Monday. Sync once. When
           the week closes you get a rank among verified people at your scale, and a card worth posting.
