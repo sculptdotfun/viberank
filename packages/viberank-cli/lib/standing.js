@@ -154,7 +154,7 @@ export function usernameFromProfileUrl(profileUrl) {
   }
 }
 
-/* ---------- last week's recap, Monday to Wednesday ---------- */
+/* ---------- last week's recap, from the Monday freeze ---------- */
 
 const DAY_MS = 86_400_000;
 /** WEEK_GRACE_HOURS in src/lib/v2/contract.ts: a closed week takes late days this long. */
@@ -192,6 +192,18 @@ export function recapToAnnounce(now, announced) {
   if (intoWeek < GRACE_MS || intoWeek >= RECAP_DAYS * DAY_MS) return null;
   const weekId = lastClosedWeekId(now);
   return weekId === announced ? null : weekId;
+}
+
+/**
+ * Last week's id from its freeze (Monday 12:00 UTC) to the end of the week,
+ * unless `told` is that week. Wider than recapToAnnounce, which mirrors the
+ * site's Monday-to-Wednesday nudge: someone whose first run of the week is on
+ * a Friday should still hear about their card, once.
+ */
+export function recapToShow(now, told) {
+  if (now.getTime() - mondayOf(now) < GRACE_MS) return null;
+  const weekId = lastClosedWeekId(now);
+  return weekId === told ? null : weekId;
 }
 
 /**

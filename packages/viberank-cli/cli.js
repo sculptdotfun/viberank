@@ -17,8 +17,9 @@ import { LINK_HINT, openBrowser, startLink, waitForApproval } from './lib/link.j
 import { CCUSAGE, generateReport, noUsageHelp, parseReport } from './lib/ccusage.js';
 import { SITE, describeWait, failureMessage, isVerifiedRefusal, networkErrorCode, postReport, submitHeaders } from './lib/submit.js';
 import { appendLog, formatLogLine, isOverdue, lastSuccess, timeAgo } from './lib/runlog.js';
-import { fetchRecap, fetchStanding, meUrl, recapLine, recapToAnnounce, recapUrl, standingLines, toRecord, usernameFromProfileUrl } from './lib/standing.js';
+import { fetchRecap, fetchStanding, meUrl, recapLine, recapToShow, recapUrl, standingLines, toRecord, usernameFromProfileUrl } from './lib/standing.js';
 import { STANDING_FILE, readStandingFile, statusLine, writeStandingFile } from './lib/statusline.js';
+import { notificationsOff, readRecapState, sendNotification, tellRecapOnce, writeRecapState } from './lib/notify.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -534,9 +535,11 @@ async function quietSubmit() {
     writeConfig({ lastAutosubmit: now, lastSubmit: now });
     const as = owner.username ? ` as @${owner.username}` : '';
     const waited = outcome.waitedSeconds ? `, after waiting ${describeWait(outcome.waitedSeconds)} for the rate limit` : '';
-    const standing = await refreshStanding(owner.username ?? usernameFromProfileUrl(outcome.body.profileUrl));
+    const landedAs = owner.username ?? usernameFromProfileUrl(outcome.body.profileUrl);
+    const [standing, lastWeek] = await Promise.all([refreshStanding(landedAs), lastWeekRecap(landedAs, recapNotifiedWeek())]);
     const week = standing ? ` · ${statusLine(toRecord(standing), { format: 'long' })}` : '';
     logRun({ outcome: 'ok', status: outcome.status, detail: `submitted ${data.daily.length} days${as}${waited} ${outcome.body.profileUrl ?? ''}${week}` });
+    announceRecap(lastWeek);
     return;
   }
 
@@ -798,13 +801,37 @@ async function refreshStanding(username) {
 }
 
 /**
- * Last week's final result, Monday 12:00 to Wednesday UTC, once per closed
- * week on this machine (`recapAnnounced` in config.json). Null outside that
- * window, once announced, on 404 and on any failure; it waits 2s at most.
+ * Last week's final result, from the Monday 12:00 UTC freeze to the end of
+ * the week, unless `told` is that week. Null before the freeze, once told, on
+ * 404 and on any failure; it waits 2s at most.
  */
-async function lastWeekRecap(username) {
-  const weekId = recapToAnnounce(new Date(), readConfig().recapAnnounced);
+async function lastWeekRecap(username, told) {
+  const weekId = recapToShow(new Date(), told);
   return weekId ? fetchRecap(SITE, username, weekId, { fetch, version: CLI_VERSION }) : null;
+}
+
+/** The week this machine last printed the recap line for. 1.15 kept it in config.json. */
+function recapShownWeek() {
+  return readRecapState().shown ?? readConfig().recapAnnounced ?? null;
+}
+
+/** The week this machine last notified about; a week 1.15 already printed counts. */
+function recapNotifiedWeek() {
+  return readRecapState().notified ?? readConfig().recapAnnounced ?? null;
+}
+
+/** After a scheduled sync: the recap line in the log and one notification, once a week (lib/notify.js). */
+function announceRecap(recap) {
+  try {
+    tellRecapOnce(recap, {
+      site: SITE,
+      log: (line) => logRun({ outcome: 'ok', detail: line }),
+      notify: (text) => sendNotification(text, { spawn }),
+      off: notificationsOff({ config: readConfig() }),
+    });
+  } catch {
+    // Decoration on a sync that already landed: never fail it.
+  }
 }
 
 const PAINT = { bold: chalk.bold, accent: chalk.yellow.bold, gray: chalk.gray, green: chalk.green, red: chalk.red, yellow: chalk.yellow };
@@ -905,13 +932,10 @@ async function main() {
   } catch { /* best effort */ }
   const landedAs = signedInAs ?? usernameFromProfileUrl(result.profileUrl) ?? githubUser;
   // In parallel, so last week's line never adds to the wait for this week's.
-  const [standing, lastWeek] = await Promise.all([refreshStanding(landedAs), lastWeekRecap(landedAs)]);
+  const [standing, lastWeek] = await Promise.all([refreshStanding(landedAs), lastWeekRecap(landedAs, recapShownWeek())]);
   showResult(result, standing, lastWeek);
-  if (standing && lastWeek) {
-    try {
-      writeConfig({ recapAnnounced: lastWeek.week.id });
-    } catch { /* best effort: at worst it is shown once more */ }
-  }
+  // Seen here, so the scheduled sync need not notify about the same week.
+  if (standing && lastWeek) writeRecapState({ shown: lastWeek.week.id, notified: lastWeek.week.id });
 
   if (plan === 'daily') {
     if (enableAutosubmit(9)) console.log(chalk.gray(`  ${keepLocalHistoryHint()}`));
