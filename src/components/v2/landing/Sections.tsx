@@ -263,10 +263,20 @@ export type RecordRow = Pick<BoardRow, "rank" | "username" | "cost">;
 export function AllTimeRecords({ rows }: { rows: RecordRow[] }) {
   return (
     <section className="vr-sec" aria-labelledby="records-h">
-      <h2 className="vr-h2" id="records-h">All-time records.</h2>
+      {/* The weekly hero dropped "Claude Code leaderboard" and the tool list in
+          v2; Google showed the home page less for those searches afterwards, so
+          the long-record section carries the phrases and the per-tool links. */}
+      <h2 className="vr-h2" id="records-h">The all-time Claude Code and AI coding leaderboard.</h2>
       <p className="vr-p">
-        The lifetime top {rows.length} by API-equivalent spend, everything synced since the first submission.{" "}
+        The lifetime top {rows.length} developers by API-equivalent spend and token usage across Claude Code, Codex,
+        Gemini CLI, Copilot and every coding agent ccusage tracks, everything synced since the first submission.{" "}
         <Link href="/records" className="vr-ul">See all records →</Link>
+      </p>
+      {/* .vr-p has no margin of its own, so the second paragraph sets its gap. */}
+      <p className="vr-p" style={{ marginTop: 12 }}>
+        Per tool: <Link href="/tool/claude" className="vr-ul">Claude Code leaderboard</Link>
+        {" · "}
+        <Link href="/tool/codex" className="vr-ul">Codex leaderboard</Link>
       </p>
       <ol className="vr-rec">
         {rows.map((r) => (
