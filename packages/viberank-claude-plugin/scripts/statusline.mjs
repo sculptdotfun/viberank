@@ -128,6 +128,23 @@ function chase(record) {
   return `${money(record.gap, { up: true })} to @${record.above}`;
 }
 
+const RECAP_WEEK = /^\d{4}-W\d{2}$/;
+const RECAP_USER = /^[A-Za-z0-9-]{1,39}$/;
+
+/** A final week's line only gets the recap address if it stays this short. */
+export const MAX_LINK_LINE = 80;
+
+/**
+ * `line` with the short recap address, when the week and name pass their
+ * patterns and the visible text stays within MAX_LINK_LINE; else `line`.
+ * Built from the saved record, so it costs no request.
+ */
+export function withRecapLink(line, record) {
+  if (!RECAP_WEEK.test(String(record.weekId)) || !RECAP_USER.test(String(record.username))) return line;
+  const linked = `${line} · viberank.app/recap/${record.weekId}/${record.username}`;
+  return linked.replace(/\u001b\[\d+m/g, '').length <= MAX_LINK_LINE ? linked : line;
+}
+
 /**
  * One line for a status line.
  *
@@ -138,8 +155,8 @@ function chase(record) {
  *   other    a template, e.g. "{rank}/{of} {move}"
  *
  * Off the Ranked board the class is named ("vr open #12/40"). A closed week
- * says "final", since the next sync will start the new one. Null record:
- * a hint to run the CLI once.
+ * says "final", since the next sync will start the new one, and adds the
+ * recap address when it fits. Null record: a hint to run the CLI once.
  */
 export function statusLine(record, { format = 'short', color = false, now = new Date() } = {}) {
   if (!record) return format === 'json' ? '{}' : format === 'compact' ? '' : 'vr · run npx viberank-cli';
@@ -164,9 +181,10 @@ export function statusLine(record, { format = 'short', color = false, now = new 
       chase(record),
       record.streakWeeks > 1 ? `${record.streakWeeks}w streak` : '',
     ];
-    return parts.filter(Boolean).join(' · ');
+    const line = parts.filter(Boolean).join(' · ');
+    return over ? withRecapLink(line, record) : line;
   }
-  if (over) return `vr ${cls}wk${values.week} final ${head}`;
+  if (over) return withRecapLink(`vr ${cls}wk${values.week} final ${head}`, record);
   const tail = chase(record);
   return `vr ${cls}${head} ${values.move}${tail ? ` · ${tail}` : ''}`;
 }

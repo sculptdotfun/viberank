@@ -40,9 +40,26 @@ const record = {
   const monday = new Date("2026-11-30T08:00:00Z");
   assert.equal(weekIsOver(record, monday), true);
   assert.equal(weekIsOver(record, now), false);
-  assert.equal(statusLine(record, { now: monday }), "vr wk48 final #41/126", "a closed week says final until the next sync");
-  assert.equal(statusLine(record, { now: monday, format: "long" }), "viberank wk48 final · #41/126 Ranked ▲6 · $835 · $27 to @palewave · 4w streak");
+  assert.equal(statusLine(record, { now: monday }), "vr wk48 final #41/126 · viberank.app/recap/2026-W48/you", "a closed week says final until the next sync, with its card");
+  assert.equal(statusLine(record, { now: monday, format: "long" }), "viberank wk48 final · #41/126 Ranked ▲6 · $835 · $27 to @palewave · 4w streak", "no room for the link");
   check("after Monday 00:00 UTC the line says the week is final");
+}
+
+{
+  const monday = new Date("2026-11-30T08:00:00Z");
+  const long = "a".repeat(39);
+  assert.equal(statusLine({ ...record, username: long }, { now: monday }), "vr wk48 final #41/126", "a 39-character name would pass 80");
+  assert.equal(statusLine({ ...record, username: "b".repeat(28) }, { now: monday }).length, 80, "exactly 80 still gets the link");
+  assert.equal(statusLine({ ...record, username: "b".repeat(29) }, { now: monday }), "vr wk48 final #41/126", "81 does not");
+  assert.equal(statusLine({ ...record, username: "x\"; rm -rf ~" }, { now: monday }), "vr wk48 final #41/126", "a name outside the pattern gets no link");
+  assert.equal(statusLine({ ...record, username: "you/../x" }, { now: monday }), "vr wk48 final #41/126");
+  assert.equal(statusLine({ ...record, weekId: "2026-W48x" }, { now: monday }).includes("viberank.app"), false, "a week outside the pattern gets no link");
+  assert.equal(statusLine({ ...record, cls: "open" }, { now: monday }), "vr open wk48 final #41/126 · viberank.app/recap/2026-W48/you");
+  const quiet = { ...record, movement: 3, gap: null, above: null, streakWeeks: 0 };
+  assert.equal(statusLine(quiet, { now: monday, format: "long", color: true }),
+    "viberank wk48 final · #41/126 Ranked \u001b[32m▲3\u001b[39m · $835 · viberank.app/recap/2026-W48/you", "colour does not count toward the length");
+  assert.equal(statusLine(record, { now }), "vr #41/126 ▲6 · $27 to @palewave", "a live week never gets the link");
+  check("a final week's line carries the short recap address when it fits and the values pass");
 }
 
 {
