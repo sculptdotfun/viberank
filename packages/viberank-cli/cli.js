@@ -17,9 +17,9 @@ import { LINK_HINT, openBrowser, startLink, waitForApproval } from './lib/link.j
 import { CCUSAGE, generateReport, noUsageHelp, parseReport } from './lib/ccusage.js';
 import { SITE, describeWait, failureMessage, isVerifiedRefusal, networkErrorCode, postReport, submitHeaders } from './lib/submit.js';
 import { appendLog, formatLogLine, isOverdue, lastSuccess, timeAgo } from './lib/runlog.js';
-import { fetchRecap, fetchStanding, meUrl, recapLine, recapToShow, recapUrl, standingLines, toRecord, usernameFromProfileUrl } from './lib/standing.js';
+import { fetchRecapStatus, fetchStanding, meUrl, recapLine, recapToShow, recapUrl, standingLines, toRecord, usernameFromProfileUrl } from './lib/standing.js';
 import { STANDING_FILE, readStandingFile, statusLine, writeStandingFile } from './lib/statusline.js';
-import { notificationsOff, readRecapState, sendNotification, tellRecapOnce, writeRecapState } from './lib/notify.js';
+import { notificationsOff, readRecapState, sendNotification, settleRecap, writeRecapState } from './lib/notify.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -801,13 +801,14 @@ async function refreshStanding(username) {
 }
 
 /**
- * Last week's final result, from the Monday 12:00 UTC freeze to the end of
- * the week, unless `told` is that week. Null before the freeze, once told, on
- * 404 and on any failure; it waits 2s at most.
+ * Last week's recap from the Monday 12:00 UTC freeze to the end of the week,
+ * unless `told` is that week, as { weekId, status, recap? } (see
+ * fetchRecapStatus). Null before the freeze or once told; it waits 2s at most.
  */
 async function lastWeekRecap(username, told) {
   const weekId = recapToShow(new Date(), told);
-  return weekId ? fetchRecap(SITE, username, weekId, { fetch, version: CLI_VERSION }) : null;
+  if (!weekId) return null;
+  return { weekId, ...(await fetchRecapStatus(SITE, username, weekId, { fetch, version: CLI_VERSION })) };
 }
 
 /** The week this machine last printed the recap line for. 1.15 kept it in config.json. */
@@ -821,9 +822,9 @@ function recapNotifiedWeek() {
 }
 
 /** After a scheduled sync: the recap line in the log and one notification, once a week (lib/notify.js). */
-function announceRecap(recap) {
+function announceRecap(lastWeek) {
   try {
-    tellRecapOnce(recap, {
+    settleRecap(lastWeek?.weekId, lastWeek, {
       site: SITE,
       log: (line) => logRun({ outcome: 'ok', detail: line }),
       notify: (text) => sendNotification(text, { spawn }),
@@ -933,9 +934,10 @@ async function main() {
   const landedAs = signedInAs ?? usernameFromProfileUrl(result.profileUrl) ?? githubUser;
   // In parallel, so last week's line never adds to the wait for this week's.
   const [standing, lastWeek] = await Promise.all([refreshStanding(landedAs), lastWeekRecap(landedAs, recapShownWeek())]);
-  showResult(result, standing, lastWeek);
-  // Seen here, so the scheduled sync need not notify about the same week.
-  if (standing && lastWeek) writeRecapState({ shown: lastWeek.week.id, notified: lastWeek.week.id });
+  const recap = lastWeek?.status === 'ok' ? lastWeek.recap : null;
+  showResult(result, standing, recap);
+  // Seen here (or a 404: there is none), so neither path asks about this week again.
+  if ((standing && recap) || lastWeek?.status === 'none') writeRecapState({ shown: lastWeek.weekId, notified: lastWeek.weekId });
 
   if (plan === 'daily') {
     if (enableAutosubmit(9)) console.log(chalk.gray(`  ${keepLocalHistoryHint()}`));

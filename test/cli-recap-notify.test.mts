@@ -12,9 +12,9 @@ import path from "node:path";
 
 const {
   recapFacts, shortRecapAddress, recapLogLine, notificationText, notificationsOff, appleScriptString,
-  notifyCommand, sendNotification, readRecapState, writeRecapState, tellRecapOnce,
+  notifyCommand, sendNotification, readRecapState, writeRecapState, tellRecapOnce, settleRecap,
 } = await import("../packages/viberank-cli/lib/notify.js");
-const { recapToShow, recapToAnnounce } = await import("../packages/viberank-cli/lib/standing.js");
+const { recapToShow, recapToAnnounce, fetchRecapStatus, fetchRecap } = await import("../packages/viberank-cli/lib/standing.js");
 
 let passed = 0;
 const check = (label: string) => { passed++; console.log(`✓ ${label}`); };
@@ -184,6 +184,49 @@ try {
 }
 finally {
   fs.rmSync(tmp2, { recursive: true, force: true });
+}
+
+const tmp3 = fs.mkdtempSync(path.join(os.tmpdir(), "vr-recap-"));
+try {
+  const stateFile = path.join(tmp3, "recap-state.json");
+  const body = {
+    username: "you", week: { id: "2026-W48", day: 7, closesAt: "2026-11-30T00:00:00.000Z", closed: true },
+    cls: "ranked", rank: 12, of: 109, cost: 900,
+  };
+  const answer = (status: number, json: unknown = {}) => async () => ({ ok: status >= 200 && status < 300, status, json: async () => json });
+  const fetchWith = (fetch: unknown) => fetchRecapStatus(SITE, "you", "2026-W48", { fetch, timeoutMs: 50 });
+  const logged: string[] = [];
+  const deps = { site: SITE, stateFile, log: (l: string) => { logged.push(l); }, notify: () => true };
+
+  assert.deepEqual(await fetchWith(answer(404)), { status: "none" });
+  assert.deepEqual(await fetchWith(answer(503)), { status: "error" });
+  assert.deepEqual(await fetchWith(answer(500)), { status: "error" });
+  assert.deepEqual(await fetchWith(async () => { throw new Error("ECONNRESET"); }), { status: "error" });
+  const hang = (_u: string, init: { signal: AbortSignal }) =>
+    new Promise((_r, reject) => init.signal.addEventListener("abort", () => reject(new Error("aborted"))));
+  assert.deepEqual(await fetchWith(hang), { status: "error" }, "timeout");
+  assert.deepEqual(await fetchWith(answer(200, { ...body, week: { ...body.week, id: "2026-W47" } })), { status: "error" }, "wrong week");
+  assert.equal((await fetchWith(answer(200, body))).status, "ok");
+  assert.equal(await fetchRecap(SITE, "you", "2026-W48", { fetch: answer(404) }), null, "fetchRecap keeps its null");
+
+  for (const transient of [answer(503), async () => { throw new Error("offline"); }, hang]) {
+    assert.equal(settleRecap("2026-W48", await fetchWith(transient), deps), "skipped");
+    assert.equal(readRecapState(stateFile).notified, null, "transient: a later sync retries");
+  }
+  assert.equal(settleRecap("2026-W48", await fetchWith(answer(404)), deps), "recorded");
+  assert.equal(readRecapState(stateFile).notified, "2026-W48", "404: the week is done, no request on later syncs");
+  assert.equal(recapToShow(new Date("2026-12-02T10:00:00Z"), readRecapState(stateFile).notified), null, "so the next sync does not fetch");
+  assert.equal(logged.length, 0, "nothing logged for a week without a recap");
+
+  assert.equal(settleRecap("2026-W49", await fetchRecapStatus(SITE, "you", "2026-W49", {
+    fetch: answer(200, { ...body, week: { ...body.week, id: "2026-W49" } }),
+  }), deps), "notified");
+  assert.equal(logged.length, 1, "a recap still goes through tellRecapOnce");
+  assert.equal(settleRecap("bad", { status: "none" }, deps), "skipped", "a week outside the pattern is never written");
+  check("a 404 records the week; a timeout, network error or 5xx leaves it for a later sync");
+}
+finally {
+  fs.rmSync(tmp3, { recursive: true, force: true });
 }
 
 {

@@ -159,3 +159,20 @@ export function tellRecapOnce(recap, { site, log, notify, off = false, stateFile
     return 'skipped';
   }
 }
+
+/**
+ * The scheduled sync's answer to a fetchRecapStatus result for `weekId`: a
+ * recap goes to tellRecapOnce; a 404 ('none') records the week, since there
+ * will never be a recap and asking on every sync would only cost requests;
+ * anything transient leaves the state alone so a later sync retries.
+ * Returns 'notified', 'logged', 'recorded' or 'skipped'.
+ */
+export function settleRecap(weekId, result, deps) {
+  try {
+    if (result?.status === 'ok') return tellRecapOnce(result.recap, deps);
+    if (result?.status !== 'none' || typeof weekId !== 'string' || !WEEK_ID.test(weekId)) return 'skipped';
+    return writeRecapState({ notified: weekId }, deps.stateFile ?? RECAP_STATE_FILE) ? 'recorded' : 'skipped';
+  } catch {
+    return 'skipped';
+  }
+}
