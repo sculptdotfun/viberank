@@ -1,5 +1,18 @@
 # Changelog
 
+## Site — more ways in from guides, recaps and archives (December 2026)
+
+### Changed
+- **The recap line runs all week.** On the weekly board and the profile, last week's recap is offered from one Monday 12:00 UTC freeze to the next, not just Monday to Wednesday. The CLI keeps its Monday-to-Wednesday window (`cliRecapWeek` in `src/lib/v2/week.ts`, mirrored by the CLI).
+- **Home description** now names the weekly league and drops the hard-coded developer count.
+
+### Added
+- **A copy block near the top of the four main guides** (Claude Code usage, Claude Code cost, Codex usage, OpenCode usage), tracked as `cli_command_copied` with `source: "blog"`.
+- **The recap page's "Where do you rank?" command is a copy button**, tracked with `source: "recap"`.
+- **Wrapped 2026 links to this week's board**, next to the profile link at the end of the page.
+- **A "card" link on every row of a week archive** (`/week/2026-W48`) to that developer's recap for the week; the row still opens the profile.
+- **Footer links** to the Codex and OpenCode usage guides.
+
 ## Site — headline stats no longer time out (December 2026)
 
 ### Fixed

@@ -30,7 +30,7 @@ const at = (iso: string) => new Date(iso);
     const d = new Date(t);
     assert.equal(isoWeekId(d), server.weekIdOf(d), d.toISOString());
     assert.equal(lastClosedWeekId(d), server.lastClosedWeekId(d), d.toISOString());
-    assert.equal(recapToAnnounce(d, null), server.recapNudgeWeek(d, null), d.toISOString());
+    assert.equal(recapToAnnounce(d, null), server.cliRecapWeek(d, null), d.toISOString());
   }
   check("week id, last closed week and window match src/lib/v2/week.ts");
 }

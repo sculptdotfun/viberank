@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import NavBar from "@/components/NavBar";
+import CopyBlock from "@/components/v2/start/CopyBlock";
+import { CLI_COMMAND } from "@/lib/commands";
 import Footer from "@/components/Footer";
 import type { BoardRow, WeekRecap } from "@/lib/v2/contract";
 import WeekCard from "@/components/v2/share/WeekCard";
@@ -156,9 +158,7 @@ export default async function RecapPage({ params }: RecapParams) {
             </div>
             <div className="mt-auto border-t border-line pt-4">
               <p className="text-sm text-ink-2 mb-2">Where do you rank? A card like this every Monday.</p>
-              <code className="font-mono text-[13px] text-ink">
-                <span className="text-ink-3">$ </span>npx viberank-cli
-              </code>
+              <CopyBlock text={CLI_COMMAND} source="recap" prompt="$" />
             </div>
           </section>
         </div>

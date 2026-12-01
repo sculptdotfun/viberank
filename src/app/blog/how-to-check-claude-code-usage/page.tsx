@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowLeft, Clock, Calendar, Gauge, Terminal, LineChart, RefreshCcw } from "lucide-react";
 import type { Metadata } from "next";
+import { GuideCliCta } from "@/components/CliCta";
 
 // Search Console, 28 days to 2026-10-26: 30K impressions at position 5.4 and
 // 0.6% CTR. "how to check claude code usage", "claude code check usage" and
@@ -135,6 +136,8 @@ export default function Post() {
             </p>
           </div>
         </header>
+
+        <GuideCliCta />
 
         <section className="mb-12">
           <h2 className="text-3xl font-bold text-foreground mb-6 flex items-center gap-3">

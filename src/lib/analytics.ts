@@ -55,7 +55,11 @@ export type CopySource =
   | "start_export"
   // /vs invite page: the short version of /start.
   | "vs_cli"
-  | "vs_plugin";
+  | "vs_plugin"
+  // The join block on the top search guides; the page path tells the posts apart.
+  | "blog"
+  // Under a recap card, for visitors who are not its owner.
+  | "recap";
 
 /** `npx viberank-cli` copied — the CLI path's intent signal. */
 export const cliCommandCopied = (source: CopySource) => emit("cli_command_copied", { source });

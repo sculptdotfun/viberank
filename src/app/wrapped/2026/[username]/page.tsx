@@ -6,6 +6,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import NavBar from "@/components/NavBar";
 import Footer from "@/components/Footer";
+import { boardHref, homeVariant } from "@/lib/home-flag";
 import type { YearWrapped } from "@/lib/v2/contract";
 import ShareActions from "@/components/v2/share/ShareActions";
 import TrackView from "@/components/v2/TrackView";
@@ -236,6 +237,9 @@ export default async function Wrapped2026Page({ params }: WrappedParams) {
           <div className="flex flex-wrap items-center gap-x-6 gap-y-3 mt-10 pt-6 border-t border-line text-sm text-ink-2">
             <Link href={`/profile/${encodeURIComponent(username)}`} className="hover:text-ink">
               {username}&apos;s profile →
+            </Link>
+            <Link href={boardHref(homeVariant())} className="hover:text-ink">
+              This week&apos;s board →
             </Link>
             <span>
               Yours: <code className="font-mono text-ink">npx viberank-cli</code>

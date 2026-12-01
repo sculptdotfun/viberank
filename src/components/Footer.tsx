@@ -36,6 +36,8 @@ const RESOURCES = [
 const GUIDES = [
   { name: "Claude Code usage limits", href: "/blog/claude-code-usage-limits" },
   { name: "Check your Claude Code usage", href: "/blog/how-to-check-claude-code-usage" },
+  { name: "Check your Codex usage", href: "/blog/how-to-check-codex-usage" },
+  { name: "Check your OpenCode usage", href: "/blog/how-to-check-opencode-usage" },
   { name: "Is Claude Max worth it?", href: "/blog/is-claude-max-worth-it" },
   { name: "What is tokenmaxxing?", href: "/blog/what-is-tokenmaxxing" },
   { name: "What Claude Code costs", href: "/blog/how-much-does-claude-code-cost" },
