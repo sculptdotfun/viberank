@@ -1,5 +1,14 @@
 # Changelog
 
+## CLI 1.16.0 — background syncs tell you your recap is ready (December 2026)
+
+### Added
+- **One desktop notification a week from the background sync.** After a scheduled `--quiet` run (autosubmit or the Claude Code plugin) has submitted, and last week has frozen (Monday 12:00 UTC), the CLI writes `Week 48 final: #12 of 109 on Ranked · recap: https://www.viberank.app/recap/2026-W48/you` to `~/.viberank/autosubmit.log` and shows one notification: "Week 48 final: you finished #12 of 109. Your card: viberank.app/recap/2026-W48/you". macOS uses `osascript`, Linux `notify-send` when it is on PATH; Windows gets the log line only. Once per week per machine (`~/.viberank/recap-state.json`); never a browser, never a change to the run's outcome or exit code. Every value from the server is checked against a strict pattern and the address is rebuilt locally; anything that fails is no notification. Off with `VIBERANK_NO_NOTIFY=1` or `"notify": false` in `~/.viberank/config.json`.
+- **The status line links a final week's card:** `vr wk48 final #41/126 · viberank.app/recap/2026-W48/you`, when the line stays within 80 characters. No extra request. The Claude Code plugin's copy of the script is updated to match.
+
+### Changed
+- **The recap line after an interactive submit is no longer limited to Monday to Wednesday.** The first terminal run after the freeze shows it on any day of the week, once. A week shown in the terminal is not notified again, and a week 1.15 already printed counts as shown.
+
 ## Site — more ways in from guides, recaps and archives (December 2026)
 
 ### Changed

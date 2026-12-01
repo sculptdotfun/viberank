@@ -154,12 +154,12 @@ export function usernameFromProfileUrl(profileUrl) {
   }
 }
 
-/* ---------- last week's recap, Monday to Wednesday ---------- */
+/* ---------- last week's recap, from the Monday freeze ---------- */
 
 const DAY_MS = 86_400_000;
 /** WEEK_GRACE_HOURS in src/lib/v2/contract.ts: a closed week takes late days this long. */
 const GRACE_MS = 12 * 3_600_000;
-/** RECAP_NUDGE_DAYS in src/lib/v2/week.ts: Monday to Wednesday. */
+/** CLI_RECAP_DAYS (used by cliRecapWeek) in src/lib/v2/week.ts: Monday to Wednesday. */
 const RECAP_DAYS = 3;
 
 /** Monday 00:00 UTC of the week holding `date`, in ms. */
@@ -195,12 +195,26 @@ export function recapToAnnounce(now, announced) {
 }
 
 /**
- * GET /api/v2/recap/{username}/{weekId} (a WeekRecap, which extends
- * Standing), or null on 404, a bad shape, an error or the short timeout.
- * Never throws: a submit must not wait on or fail over this.
+ * Last week's id from its freeze (Monday 12:00 UTC) to the end of the week,
+ * unless `told` is that week. Wider than recapToAnnounce, which mirrors the
+ * site's Monday-to-Wednesday nudge: someone whose first run of the week is on
+ * a Friday should still hear about their card, once.
  */
-export async function fetchRecap(site, username, weekId, { fetch: fetchImpl, timeoutMs = 2000, version = '' }) {
-  if (!username || !weekId) return null;
+export function recapToShow(now, told) {
+  if (now.getTime() - mondayOf(now) < GRACE_MS) return null;
+  const weekId = lastClosedWeekId(now);
+  return weekId === told ? null : weekId;
+}
+
+/**
+ * GET /api/v2/recap/{username}/{weekId} (a WeekRecap, which extends
+ * Standing) as { status: 'ok', recap }, { status: 'none' } on a 404 (there
+ * is no recap for that week, so asking again is pointless), or
+ * { status: 'error' } on anything worth retrying: a timeout, a network error,
+ * a 5xx or a bad shape. Never throws: a submit must not wait on or fail over this.
+ */
+export async function fetchRecapStatus(site, username, weekId, { fetch: fetchImpl, timeoutMs = 2000, version = '' }) {
+  if (!username || !weekId) return { status: 'error' };
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
@@ -208,14 +222,21 @@ export async function fetchRecap(site, username, weekId, { fetch: fetchImpl, tim
       headers: { Accept: 'application/json', 'X-Viberank-Client': `cli/${version}` },
       signal: controller.signal,
     });
-    if (!res.ok) return null;
+    if (res.status === 404) return { status: 'none' };
+    if (!res.ok) return { status: 'error' };
     const body = await res.json();
-    return isStanding(body) && body.week.id === weekId ? body : null;
+    return isStanding(body) && body.week.id === weekId ? { status: 'ok', recap: body } : { status: 'error' };
   } catch {
-    return null;
+    return { status: 'error' };
   } finally {
     clearTimeout(timer);
   }
+}
+
+/** The recap, or null on 404, a bad shape, an error or the short timeout. */
+export async function fetchRecap(site, username, weekId, options) {
+  const result = await fetchRecapStatus(site, username, weekId, options);
+  return result.status === 'ok' ? result.recap : null;
 }
 
 /** "Week 48 final: #12 on Ranked · recap: https://…"; no rank clause without a rank. */

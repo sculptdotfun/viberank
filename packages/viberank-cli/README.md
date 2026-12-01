@@ -85,6 +85,16 @@ It runs at the hour you choose (9 by default) and at a minute fixed per machine,
 
 `npx viberank-cli status` tells you whether it is working: whose token it is, or that it was revoked; the schedule and the scheduler's last exit code; the last successful submission and how long ago, with a warning after 48 hours without one; your saved standing for the week; and the recent log lines.
 
+### Your recap card, once a week
+
+Each Monday at 12:00 UTC last week freezes and you get a shareable recap card. The first background sync (autosubmit or the Claude Code plugin) after that writes one line to the log and shows one desktop notification:
+
+```
+Week 48 final: you finished #12 of 109. Your card: viberank.app/recap/2026-W48/you
+```
+
+Once per week per machine (remembered in `~/.viberank/recap-state.json`), only after a submission has gone through, and never with a browser. macOS uses `osascript`, Linux uses `notify-send` when it is installed; Windows gets the log line only. If your first run of the week is in a terminal instead, the same line is printed under your standing, on any day of the week. To turn the notification off, set `VIBERANK_NO_NOTIFY=1` or add `"notify": false` to `~/.viberank/config.json`; the log line stays. A scheduled job does not see your shell's environment, so for autosubmit the config setting is the one that works.
+
 ## Status line
 
 `npx viberank-cli status --format short` prints one line from the saved standing, and never touches the network:
@@ -92,6 +102,8 @@ It runs at the hour you choose (9 by default) and at a minute fixed per machine,
 ```
 vr #41/126 ▲6 · $27 to @palewave
 ```
+
+Once the week has closed it says `final` and adds your recap address when the line stays within 80 characters: `vr wk48 final #41/126 · viberank.app/recap/2026-W48/you`.
 
 Formats: `short` (default), `compact` (`#41 ▲6`), `long` (`viberank wk48 d3 · #41/126 Ranked ▲6 · $835 · $27 to @palewave · 4w streak`), `json`, or a template such as `"{rank}/{of} {move}"` (keys: rank, of, move, gap, above, week, day, cost, tokens, plans, class, streak, user, status). Without a terminal on stdout (inside a status line), plain `status` prints the short line too. For a status line, `node ~/.viberank/statusline.mjs` (installed by the Claude Code plugin) starts faster than npx.
 
