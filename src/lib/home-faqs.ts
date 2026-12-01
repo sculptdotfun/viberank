@@ -6,6 +6,10 @@ export const HOME_FAQS = [
     a: "viberank is the weekly league for AI coding. Your real usage, read by ccusage from Claude Code, Codex, Gemini CLI and other tools, is ranked every week from Monday 00:00 UTC. The lifetime board still lives at /records.",
   },
   {
+    q: "What is the Claude Code leaderboard?",
+    a: "viberank ranks developers by real Claude Code and Codex usage, read from local logs by ccusage and checked server-side. A new board opens every Monday, and the all-time board is at /records.",
+  },
+  {
     q: "How do I get on the leaderboard?",
     a: "Run npx viberank-cli in your terminal. It reads your local ccusage data, submits it, and prints your rank for this week. Say yes to autosubmit, or install the Claude Code plugin, and your week keeps itself up to date.",
   },
