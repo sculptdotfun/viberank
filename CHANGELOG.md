@@ -8,7 +8,8 @@
 
 ### Added
 - **A copy block near the top of the four main guides** (Claude Code usage, Claude Code cost, Codex usage, OpenCode usage), tracked as `cli_command_copied` with `source: "blog"`.
-- **The same command under a recap card** for visitors who are not its owner, tracked with `source: "recap"`.
+- **The recap page's "Where do you rank?" command is a copy button**, tracked with `source: "recap"`.
+- **Wrapped 2026 links to this week's board**, next to the profile link at the end of the page.
 - **A "card" link on every row of a week archive** (`/week/2026-W48`) to that developer's recap for the week; the row still opens the profile.
 - **Footer links** to the Codex and OpenCode usage guides.
 
