@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowLeft, Clock, Calendar, Terminal, Gauge, Trophy, DollarSign } from "lucide-react";
 import type { Metadata } from "next";
+import { GuideCliCta } from "@/components/CliCta";
 
 // "codex usage" (12K/mo) is answered first by OpenAI's own dashboard, so the
 // page opens with where it is, then what we add on top. Figures below were
@@ -164,6 +165,8 @@ export default function CodexTokenUsage() {
             </p>
           </div>
         </header>
+
+        <GuideCliCta />
 
         <section className="mb-12">
           <h2 className="text-3xl font-bold text-foreground mb-6 flex items-center gap-3">

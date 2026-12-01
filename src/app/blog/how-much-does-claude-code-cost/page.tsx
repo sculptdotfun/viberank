@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowLeft, Clock, Calendar } from "lucide-react";
 import type { Metadata } from "next";
+import { GuideCliCta } from "@/components/CliCta";
 import { getServerDataLayer } from "@/lib/data";
 import {
   buildCostBenchmark,
@@ -196,6 +197,8 @@ export default async function Post() {
             <p className="text-lg text-foreground m-0 leading-relaxed">{claim}</p>
           </div>
         )}
+
+        <GuideCliCta />
 
         <h2>Claude Code plans and prices</h2>
         <p>

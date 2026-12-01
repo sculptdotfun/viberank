@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import NavBar from "@/components/NavBar";
+import CliCta from "@/components/CliCta";
 import Footer from "@/components/Footer";
 import type { BoardRow, WeekRecap } from "@/lib/v2/contract";
 import WeekCard from "@/components/v2/share/WeekCard";
@@ -129,6 +130,10 @@ export default async function RecapPage({ params }: RecapParams) {
             fileName={`viberank-week-${wk}-${username}.png`}
             challenge
           />
+        </div>
+
+        <div className="mt-6">
+          <CliCta title="Want your own card? One command, and a new one every Monday." source="recap" hideFor={username} />
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2 mt-10">

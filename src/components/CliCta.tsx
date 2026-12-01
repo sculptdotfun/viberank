@@ -60,3 +60,15 @@ export default function CliCta({ title, children, source, hideFor }: CliCtaProps
     </div>
   );
 }
+
+/** The join block near the top of the search-traffic guides; the page path tells the posts apart. */
+export function GuideCliCta() {
+  return (
+    <div className="not-prose mb-12">
+      <CliCta
+        title="One command ranks your usage on a public weekly leaderboard, and only totals leave your machine."
+        source="blog"
+      />
+    </div>
+  );
+}

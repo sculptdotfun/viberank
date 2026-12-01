@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowLeft, Clock, Calendar, Terminal, FolderOpen, DollarSign, Trophy } from "lucide-react";
 import type { Metadata } from "next";
+import { GuideCliCta } from "@/components/CliCta";
 
 const TITLE = "How to Check OpenCode Usage: Tokens, Costs & Stats (2026)";
 const DESC =
@@ -120,6 +121,8 @@ export default function Post() {
             </p>
           </div>
         </header>
+
+        <GuideCliCta />
 
         <section className="mb-12">
           <h2 className="text-3xl font-bold text-foreground mb-6 flex items-center gap-3">
