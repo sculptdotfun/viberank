@@ -5,7 +5,8 @@ import Link from "next/link";
 import type { BoardResult, BoardRow as Row } from "@/lib/v2/contract";
 import { newEntries, topMovers, type ArchiveWeekState } from "@/lib/v2/archive";
 import { money, moneyCompact, tokens, weekNumber, weekRange } from "../format";
-import { BoardHead, BoardRow, type RowContext } from "../board/BoardRow";
+import { BoardHead, BoardRowWithCard, type RowContext } from "../board/BoardRow";
+import { recapPath } from "../share/format";
 import { HandleAvatar } from "../board/parts";
 import PageHead from "../PageHead";
 
@@ -129,7 +130,13 @@ export default function WeekArchive({ board, allRows, state, prev, next, liveHre
           <BoardHead ctx={ctx} valueLabel="Week total" />
           {rows.length === 0 && <div className="vr-empty">Nobody ranked this week.</div>}
           {rows.map((r) => (
-            <BoardRow key={`${r.rank}-${r.username}`} row={r} ctx={ctx} />
+            <BoardRowWithCard
+              key={`${r.rank}-${r.username}`}
+              row={r}
+              ctx={ctx}
+              cardHref={recapPath(board.week.id, r.username)}
+              cardLabel={`${r.username}'s week ${weekNumber(board.week)} recap card`}
+            />
           ))}
         </div>
         <div className="vr-foot">

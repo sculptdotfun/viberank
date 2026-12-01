@@ -418,6 +418,12 @@ body {
 .vr-row { height: 50px; border-bottom: 1px solid var(--line); font-size: 14.5px; color: var(--ink); }
 .vr-row:hover { background: var(--raised); }
 .vr-row.you { background: var(--heat-soft); box-shadow: inset 2px 0 0 var(--heat); }
+/* Archive rows: the name link covers the row so it still opens the profile; "card" sits above it. */
+.vr-row-card { position: relative; }
+.vr-row-main { display: flex; min-width: 0; }
+.vr-row-main::after { content: ""; position: absolute; inset: 0; }
+.vr-cardlink { position: relative; z-index: 1; flex: none; font: 400 11px var(--vr-mono); color: var(--ink-3); border: 1px solid var(--line); border-radius: 4px; padding: 0 5px; }
+.vr-cardlink:hover { color: var(--ink); border-color: var(--line-2); }
 .vr-rk { font: 500 14px var(--vr-mono); color: var(--ink-2); }
 .vr-dl { font: 400 12.5px var(--vr-mono); white-space: nowrap; }
 .vr-dl.u { color: var(--up); }

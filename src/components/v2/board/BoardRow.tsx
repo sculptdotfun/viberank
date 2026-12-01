@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 import type { BoardClass, BoardRow as Row, BoardSort, BoardWindow } from "@/lib/v2/contract";
 import { money, plans, tokens, tokensPerDollar } from "../format";
 import { DayBars, HandleAvatar, Movement, ToolChips, TrustTick } from "./parts";
@@ -25,19 +26,54 @@ function lastCell(row: Row, cls: BoardClass): string {
 // Every cell carries data-c so the stylesheet can drop whole columns
 // (header and rows together) as the board narrows.
 
+function profileHref(username: string): string {
+  return `/profile/${encodeURIComponent(username)}`;
+}
+
 /** One row of any v2 board. `you` paints the visitor's own row in heat. */
 export function BoardRow({ row, ctx, you = false }: { row: Row; ctx: RowContext; you?: boolean }) {
-  const href = `/profile/${encodeURIComponent(row.username)}`;
   return (
-    <Link href={href} prefetch={false} className={`vr-row${you ? " you" : ""}`} aria-current={you ? "true" : undefined}>
+    <Link href={profileHref(row.username)} prefetch={false} className={`vr-row${you ? " you" : ""}`} aria-current={you ? "true" : undefined}>
+      <RowCells row={row} ctx={ctx} you={you} name={<b>{row.username}</b>} />
+    </Link>
+  );
+}
+
+/**
+ * A row that also links to a recap card. Links cannot nest, so the profile
+ * link is on the name and stretched over the row (.vr-row-main), and the
+ * small "card" link sits above it.
+ */
+export function BoardRowWithCard({ row, ctx, cardHref, cardLabel }: { row: Row; ctx: RowContext; cardHref: string; cardLabel: string }) {
+  const name = (
+    <Link href={profileHref(row.username)} prefetch={false} className="vr-row-main">
+      <b>{row.username}</b>
+    </Link>
+  );
+  const card = (
+    <Link href={cardHref} prefetch={false} className="vr-cardlink" aria-label={cardLabel} title={cardLabel}>
+      card
+    </Link>
+  );
+  return (
+    <div className="vr-row vr-row-card">
+      <RowCells row={row} ctx={ctx} you={false} name={name} after={card} />
+    </div>
+  );
+}
+
+function RowCells({ row, ctx, you, name, after }: { row: Row; ctx: RowContext; you: boolean; name: ReactNode; after?: ReactNode }) {
+  return (
+    <>
       <span className="vr-rk" data-c="rk">{row.rank}</span>
       <span data-c="mv"><Movement value={row.movement} /></span>
       <span className="vr-dev" data-c="dev">
         <HandleAvatar handle={row.username} src={row.avatarUrl} />
-        <b>{row.username}</b>
+        {name}
         <TrustTick trust={row.trust} />
         {you && <span className="vr-you">you</span>}
         {row.underReview && <span className="vr-flag">review</span>}
+        {after}
       </span>
       <span data-c="tools"><ToolChips tools={row.tools} /></span>
       {ctx.window === "week" ? <span data-c="days"><DayBars days={row.days} today={ctx.today} /></span> : null}
@@ -47,7 +83,7 @@ export function BoardRow({ row, ctx, you = false }: { row: Row; ctx: RowContext;
       <span className={`vr-st${ctx.cls !== "ranked" && row.heldReason ? " why" : ""}`} data-c="last" title={row.heldReason}>
         {lastCell(row, ctx.cls)}
       </span>
-    </Link>
+    </>
   );
 }
 
