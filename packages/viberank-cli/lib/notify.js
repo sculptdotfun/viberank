@@ -1,6 +1,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
+import { recapUrl } from './standing.js';
 
 /**
  * Last week's recap, told once per closed week per machine: one line in the
@@ -34,9 +35,9 @@ export function recapFacts(recap) {
   return { weekId, username, rank, of, cls };
 }
 
-/** "viberank.app/recap/2026-W48/you": short enough for a notification and a status line. */
+/** "viberank.app/recap/2026-W48/you": short enough for a notification. */
 export function shortRecapAddress({ weekId, username }) {
-  return `viberank.app/recap/${weekId}/${username}`;
+  return recapUrl('viberank.app', weekId, username);
 }
 
 const weekNumberOf = (weekId) => String(Number(weekId.slice(6)));
@@ -44,7 +45,7 @@ const weekNumberOf = (weekId) => String(Number(weekId.slice(6)));
 /** The log line: "Week 48 final: #12 of 109 on Ranked · recap: https://www.viberank.app/recap/2026-W48/you". */
 export function recapLogLine(facts, site) {
   const { weekId, username, rank, of, cls } = facts;
-  return `Week ${weekNumberOf(weekId)} final: #${rank} of ${of} on ${CLASS_LABEL[cls]} · recap: ${site}/recap/${weekId}/${username}`;
+  return `Week ${weekNumberOf(weekId)} final: #${rank} of ${of} on ${CLASS_LABEL[cls]} · recap: ${recapUrl(site, weekId, username)}`;
 }
 
 /** Title and body. The board is named only off Ranked, where "#12 of 40" would otherwise mislead. */
