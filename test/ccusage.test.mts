@@ -7,7 +7,7 @@
 import { readFileSync } from "node:fs";
 // Dynamic import: Node's native .ts loader reparses as ESM at runtime, so a
 // static `import {…} from "….ts"` fails name resolution; dynamic import works.
-const { normalizeCcData, validateCcData, mergeMachineContribution, combineContributionMaps, isClientMachineId } = await import("../src/lib/ccusage.ts");
+const { normalizeCcData, validateCcData, mergeMachineContribution, combineContributionMaps, isClientMachineId, canonicalToolKey } = await import("../src/lib/ccusage.ts");
 
 let passed = 0;
 let failed = 0;
@@ -668,6 +668,14 @@ console.log("\n[14] Client machine IDs can't claim server slice names");
   ok("an ':estimated' suffix is refused", !isClientMachineId("abc:estimated"));
   ok("a 'retired:' key is refused", !isClientMachineId("retired:deadbeef"));
   ok("over 128 chars is refused", !isClientMachineId("a".repeat(129)));
+}
+
+console.log("\n[15] Antigravity tool aliases canonicalise to antigravity");
+{
+  ok("antigravity -> antigravity", canonicalToolKey("antigravity") === "antigravity");
+  ok("antigravity-cli -> antigravity", canonicalToolKey("antigravity-cli") === "antigravity");
+  ok("antigravity-acp -> antigravity", canonicalToolKey("antigravity-acp") === "antigravity");
+  ok("agy -> antigravity", canonicalToolKey("agy") === "antigravity");
 }
 
 console.log(`\n${failed === 0 ? "✅" : "❌"} ${passed} passed, ${failed} failed\n`);

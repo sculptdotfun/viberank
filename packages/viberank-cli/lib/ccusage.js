@@ -57,13 +57,135 @@ function timeoutMessage(ms) {
 }
 
 /**
+ * Default Antigravity data roots that ccusage@20 scans on its own
+ * (rust/adapters/antigravity/src/paths.rs). Setting ANTIGRAVITY_DATA_DIR
+ * replaces ccusage's defaults rather than extending them, so whenever we add
+ * T3 Code's profile directories we include any existing default roots too.
+ */
+export const DEFAULT_ANTIGRAVITY_ROOTS = [
+  ['.gemini', 'antigravity'],
+  ['.gemini', 'antigravity-cli'],
+  ['.gemini', 'antigravity-ide'],
+  ['.gemini', 'antigravity-backup'],
+  ['.gemini', 'antigravity-acp'],
+  ['.config', 'antigravity'],
+];
+
+const defaultIsDir = (target) => {
+  try { return fs.statSync(target).isDirectory(); } catch { return false; }
+};
+
+const defaultReaddir = (target) => {
+  try { return fs.readdirSync(target); } catch { return []; }
+};
+
+const defaultRealpath = (target) => {
+  try { return fs.realpathSync(target); } catch { return path.resolve(target); }
+};
+
+function expandTilde(raw, home, p) {
+  if (raw === '~') return home;
+  if (raw.startsWith('~/') || raw.startsWith('~\\')) return p.join(home, raw.slice(2));
+  return raw;
+}
+
+/**
+ * Antigravity ACP roots managed by T3 Code.
+ *
+ * T3 Code isolates each Antigravity provider instance under
+ * `<T3CODE_HOME|~/.t3>/<userdata|dev>/providers/antigravity/<profile>/antigravity-acp`,
+ * storing the same SQLite `conversations/*.db` schema that ccusage already
+ * parses. ccusage only scans `~/.gemini/antigravity*` and `~/.config/antigravity`,
+ * so without passing these through ANTIGRAVITY_DATA_DIR every T3 Code
+ * Antigravity session is invisible.
+ */
+export function discoverT3AntigravityDirs({
+  env = process.env,
+  home = os.homedir(),
+  readdir = defaultReaddir,
+  isDir = defaultIsDir,
+  pathMod = path,
+} = {}) {
+  const bases = [];
+  const t3HomeKey = Object.keys(env).find((k) => k.toUpperCase() === 'T3CODE_HOME');
+  const t3Home = t3HomeKey ? env[t3HomeKey]?.trim() : undefined;
+  if (t3Home) bases.push(expandTilde(t3Home, home, pathMod));
+  bases.push(pathMod.join(home, '.t3'));
+
+  const found = [];
+  const seenBases = new Set();
+  for (const base of bases) {
+    const resolvedBase = pathMod.resolve(base);
+    if (seenBases.has(resolvedBase)) continue;
+    seenBases.add(resolvedBase);
+
+    for (const stateDir of ['userdata', 'dev']) {
+      const profilesDir = pathMod.join(resolvedBase, stateDir, 'providers', 'antigravity');
+      if (!isDir(profilesDir)) continue;
+      for (const profile of [...readdir(profilesDir)].sort()) {
+        const acpDir = pathMod.join(profilesDir, profile, 'antigravity-acp');
+        if (isDir(pathMod.join(acpDir, 'conversations'))) {
+          found.push(acpDir);
+        }
+      }
+    }
+  }
+  return found;
+}
+
+/**
+ * Environment to pass to ccusage.
+ *
+ * Leaves `env` untouched when the user already set ANTIGRAVITY_DATA_DIR or when
+ * no T3 Code Antigravity profiles exist on this machine. When T3 Code profiles
+ * are present, merges them with every existing default Antigravity root so
+ * ccusage reads standalone IDE/CLI/ACP and T3 Code sessions together.
+ */
+export function ccusageEnv({
+  env = process.env,
+  home = os.homedir(),
+  readdir = defaultReaddir,
+  isDir = defaultIsDir,
+  realpath = defaultRealpath,
+  pathMod = path,
+} = {}) {
+  const existingKey = Object.keys(env).find((k) => k.toUpperCase() === 'ANTIGRAVITY_DATA_DIR');
+  if (existingKey && env[existingKey]?.trim()) return env;
+
+  const t3Dirs = discoverT3AntigravityDirs({ env, home, readdir, isDir, pathMod });
+  if (t3Dirs.length === 0) return env;
+
+  const candidates = [];
+  for (const segments of DEFAULT_ANTIGRAVITY_ROOTS) {
+    const root = pathMod.join(home, ...segments);
+    if (isDir(pathMod.join(root, 'conversations'))) candidates.push(root);
+  }
+  candidates.push(...t3Dirs);
+
+  const dirs = [];
+  const seen = new Set();
+  for (const dir of candidates) {
+    // ccusage splits ANTIGRAVITY_DATA_DIR on commas.
+    if (dir.includes(',')) continue;
+    const key = realpath(dir);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    dirs.push(dir);
+  }
+  if (dirs.length === 0) return env;
+
+  const envKey = existingKey ?? 'ANTIGRAVITY_DATA_DIR';
+  return { ...env, [envKey]: dirs.join(',') };
+}
+
+/**
  * Run ccusage and return its JSON report as text.
  *
- * @param {{ run?: (args: string[]) => Promise<{ stdout: string }>, timeoutMs?: number }} [deps]
+ * @param {{ run?: (args: string[]) => Promise<{ stdout: string }>, timeoutMs?: number, env?: Record<string, string | undefined> }} [deps]
  *   `run` is injectable so the retry decision can be tested without npx.
  */
-export async function generateReport({ timeoutMs = CCUSAGE_TIMEOUT_MS, run } = {}) {
-  const exec = run ?? ((args) => runNpx(args, { timeoutMs }));
+export async function generateReport({ timeoutMs = CCUSAGE_TIMEOUT_MS, run, env = process.env } = {}) {
+  const exec = run ?? ((args) => runNpx(args, { timeoutMs, env: ccusageEnv({ env }) }));
   try {
     return (await exec(ccusageArgs([BY_AGENT]))).stdout;
   } catch (first) {
@@ -160,6 +282,6 @@ export function noUsageHelp({ env = process.env, home = os.homedir(), wsl = isWs
     wsl
       ? '  - This is WSL, which has its own home folder. If you use Claude Code from Windows, run this in a Windows terminal instead.'
       : '  - WSL and Windows keep separate home folders. Run this on the side where you use Claude Code.',
-    '  - Your tool keeps its history in a custom folder. Point CLAUDE_CONFIG_DIR (or CODEX_HOME) at it in this shell.',
+    '  - Your tool keeps its history in a custom folder. Point CLAUDE_CONFIG_DIR, CODEX_HOME or ANTIGRAVITY_DATA_DIR at it in this shell.',
   ];
 }

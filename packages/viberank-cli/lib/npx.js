@@ -95,14 +95,14 @@ function tail(text, lines = 6) {
  * `exitCode` and `timedOut`, so a caller can tell a refused flag from a hang.
  *
  * @param {string[]} args
- * @param {{ timeoutMs?: number, maxBuffer?: number }} [options]
+ * @param {{ timeoutMs?: number, maxBuffer?: number, env?: Record<string, string | undefined> }} [options]
  * @returns {Promise<{ stdout: string, stderr: string }>}
  */
-export function runNpx(args, { timeoutMs = 0, maxBuffer = 256 * 1024 * 1024 } = {}) {
+export function runNpx(args, { timeoutMs = 0, maxBuffer = 256 * 1024 * 1024, env = process.env } = {}) {
   const { argv, shell } = resolveNpxArgv();
   const [command, ...prefix] = argv;
   const full = [...prefix, ...args];
-  const options = { windowsHide: true, env: withNodeOnPath(process.env, process.execPath) };
+  const options = { windowsHide: true, env: withNodeOnPath(env, process.execPath) };
   const child = shell
     ? spawn(quote(command), full.map(quote), { ...options, shell: true })
     : spawn(command, full, options);
