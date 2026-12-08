@@ -67,7 +67,7 @@ function solve(matrix: number[][], target: number[]): number[] {
  * explain every day of a model. Fits those prices by least squares on relative
  * error and returns the median miss. Not exactly zero on real data: cache
  * writes have two prices and rates change. Infinity when the best fit needs a
- * negative price.
+ * negative price for a token type that matters to the cost (MAX_NEGATIVE_SHARE).
  */
 function priceError(days: NormalizedModelBreakdown[]): number {
   const raw = days.map((day) => tokensOf(day).map((tokens) => tokens / day.cost));
