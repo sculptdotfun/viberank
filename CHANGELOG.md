@@ -1,5 +1,14 @@
 # Changelog
 
+## Site — room on Ranked for heavy solo setups (December 2026)
+
+### Changed
+- **The Ranked ceiling is 15 plan-equivalents a week, up from 10** (#214). One person running several tools in parallel lands between 10 and 15. Closed weeks keep their snapshot.
+- **The Fleets board says "Why fleet" instead of "Declared as".** Entries are placed there by usage; nothing on the site lets anyone declare a team.
+
+### Fixed
+- **A first submission is no longer held just for carrying a whole history** (#210). Above $100K it now skips the mark when its pace per day of usage is at or under the Ranked ceiling and its days look measured: the per-model split adds up, at most 5% of the days repeat another day's token mix, costs vary from day to day, and they follow the tokens. The mark names what failed. The outlier-day rule and later additions are unchanged. Marks already set still need a maintainer.
+
 ## CLI 1.16.0 — background syncs tell you your recap is ready (December 2026)
 
 ### Added

@@ -154,7 +154,7 @@ export default function Post() {
         </p>
         <ul>
           <li>
-            <strong>Ranked</strong>: GitHub-verified, nothing under review, and at most 10 plan-equivalents in
+            <strong>Ranked</strong>: GitHub-verified, nothing under review, and at most 15 plan-equivalents in
             the week. A plan-equivalent is $1,300 of API-equivalent usage a week, about one top-tier plan used to
             its limit (<a href="https://github.com/sculptdotfun/viberank/issues/195">#195</a>).
           </li>
@@ -165,7 +165,7 @@ export default function Post() {
             maintainer clears it.
           </li>
           <li>
-            <strong>Fleets</strong>: anything above 10 plan-equivalents a week, verified or not. Teams under one
+            <strong>Fleets</strong>: anything above 15 plan-equivalents a week, verified or not. Teams under one
             handle, relays and agent farms are measured here instead of ranked against one person.
           </li>
         </ul>

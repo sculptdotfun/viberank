@@ -98,7 +98,7 @@ export function BoardHead({ ctx, valueLabel }: { ctx: RowContext; valueLabel: st
       <span data-c="val">{valueLabel}</span>
       <span data-c="gap">Gap</span>
       <span data-c="pl">≈ plans</span>
-      <span data-c="last">{ctx.cls === "ranked" ? "Streak" : ctx.cls === "fleets" ? "Declared as" : "Why open"}</span>
+      <span data-c="last">{ctx.cls === "ranked" ? "Streak" : ctx.cls === "fleets" ? "Why fleet" : "Why open"}</span>
     </div>
   );
 }

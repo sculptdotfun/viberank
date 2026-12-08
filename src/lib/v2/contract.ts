@@ -24,7 +24,7 @@ export type TrustMark = "verified" | "claimed" | "unverified";
 export const PLAN_EQ_USD_PER_WEEK = 1300;
 
 /** Above this many plan-equivalents per week an entry is a fleet, not a person. */
-export const FLEET_PLAN_EQ = 10;
+export const FLEET_PLAN_EQ = 15;
 
 /** Hours after a week closes during which late days still count for that week. */
 export const WEEK_GRACE_HOURS = 12;

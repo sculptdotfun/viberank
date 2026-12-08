@@ -119,7 +119,7 @@ export function Receipts({ board }: { board: BoardResult }) {
         <div>
           {top && <Receipt row={top} week={board.week} />}
           <div className="vr-held"><b>held</b><span>A day far above the profile’s usual pattern. Listed on Open with the reason, not ranked until a maintainer clears it.</span></div>
-          <div className="vr-held"><b style={{ color: "var(--ink-2)" }}>fleet</b><span>Above {FLEET_PLAN_EQ} plans a week under one handle. Listed on Fleets with what it declared, never against one person.</span></div>
+          <div className="vr-held"><b style={{ color: "var(--ink-2)" }}>fleet</b><span>Above {FLEET_PLAN_EQ} plans a week under one handle. Listed on Fleets, never against one person.</span></div>
         </div>
       </div>
     </section>

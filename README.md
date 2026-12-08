@@ -49,9 +49,9 @@ Only daily totals leave your machine: tokens, models, tools and API-equivalent c
 
 - **The week is the unit.** Monday 00:00 UTC to the next Monday 00:00 UTC. Only usage dated inside those seven days counts toward it. The home page is this week; [`/week/2026-W48`](https://www.viberank.app/week/2026-W48) and friends keep every closed week.
 - **Three boards, reason always shown.**
-  - **Ranked**: GitHub-verified (a signed CLI token or a signed-in upload), nothing under review, and at most **10 plan-equivalents** in the week. One plan-equivalent is $1,300 of API-equivalent usage a week, about one top-tier plan used to its limit ([#195](https://github.com/sculptdotfun/viberank/issues/195)).
+  - **Ranked**: GitHub-verified (a signed CLI token or a signed-in upload), nothing under review, and at most **15 plan-equivalents** in the week. One plan-equivalent is $1,300 of API-equivalent usage a week, about one top-tier plan used to its limit ([#195](https://github.com/sculptdotfun/viberank/issues/195)).
   - **Open**: everyone else below the line, such as unverified submissions and entries under review. Public, with the reason on the row.
-  - **Fleets**: above 10 plan-equivalents a week. Teams under one handle, relays and agent farms are measured here, not ranked against one person.
+  - **Fleets**: above 15 plan-equivalents a week, by usage alone. Teams under one handle, relays and agent farms are measured here, not ranked against one person.
 - **Under review means held.** An unusual entry keeps its profile but sits on Open until a maintainer clears it.
 - **Weeks freeze.** A closed week is snapshotted 12 hours after Monday 00:00 UTC. Late days still update your profile and [`/records`](https://www.viberank.app/records) (the lifetime board), never a finished week.
 - **Your row is pinned** with the gap to the person above and the bracket of people around you. Every Monday there is a recap card to share.

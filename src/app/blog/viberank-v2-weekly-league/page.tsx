@@ -126,7 +126,7 @@ export default function Post() {
         <ul>
           <li>
             <strong>Ranked</strong> is the main board. You&apos;re on it when your submissions are verified with
-            GitHub, nothing on your profile is under review, and your week is at most 10 plan-equivalents. One
+            GitHub, nothing on your profile is under review, and your week is at most 15 plan-equivalents (10 at launch). One
             plan-equivalent is $1,300 of API-equivalent usage in a week, about one top-tier subscription used to
             its limit (the measurement behind it is in{" "}
             <a href="https://github.com/sculptdotfun/viberank/issues/195">#195</a>).
@@ -137,7 +137,7 @@ export default function Post() {
             to Ranked.
           </li>
           <li>
-            <strong>Fleets</strong> is for anything above 10 plan-equivalents a week: teams under one handle,
+            <strong>Fleets</strong> is for anything above 15 plan-equivalents a week (10 at launch): teams under one handle,
             relays, agent farms. They&apos;re listed and measured, just not ranked against one person.
           </li>
         </ul>

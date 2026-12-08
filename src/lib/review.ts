@@ -1,11 +1,15 @@
+import { historyProblems, type HistoryDay } from "./history-check";
+import { FLEET_PLAN_EQ } from "./v2/contract";
+import { planEqFor } from "./v2/trust";
+
 /**
  * Automatic "under review" marks (#183).
  *
  * Validation rejects what can't be real. This marks what is merely unusual, so
- * readers can tell a checked entry from an unchecked one. A mark never hides a
- * row or changes its rank: honest heavy users have very large days too, and
- * hiding them would punish exactly the people the board is about. A maintainer
- * clears the mark after looking.
+ * readers can tell a checked entry from an unchecked one. Since v2 a marked entry
+ * sits on Open until a maintainer clears it, so a mark costs an honest heavy user
+ * their place on Ranked and should fire only on what the day-by-day data does not
+ * already explain.
  *
  * Only what a submission brings in can add a reason. A cleared profile isn't
  * re-marked for days a maintainer already saw, only for new evidence.
@@ -15,14 +19,23 @@
 export const OUTLIER_DAY_MIN_COST = 25_000;
 /** …and far above the profile's own typical day. */
 export const OUTLIER_DAY_MEDIAN_MULTIPLE = 20;
-/** One submission adding this much at once is worth a look, even if spread out. */
+/**
+ * One submission adding this much at once is worth a look, even if spread out.
+ * The exception is a first submission, which carries a whole history at once: it
+ * is marked unless its pace per day of usage is at or under the Ranked ceiling and
+ * its days look measured (#210, history-check.ts).
+ */
 export const LARGE_ADDITION_COST = 100_000;
 
 export interface ReviewInput {
   /** Days this submission carried (date + that day's cost after the merge). */
   incomingDays: { date: string; totalCost: number }[];
+  /** The submission's days as reported. Without them a large first history is marked. */
+  history?: HistoryDay[];
   /** Every day's cost on the profile after the merge, used for the median. */
   allDayCosts: number[];
+  /** True only when there was no row to merge into. An existing row at $0 is not a first submission. */
+  isFirstSubmission?: boolean;
   /** The row's total before this submission (0 for a new row). */
   previousTotal: number;
   /** The row's total after this submission. */
@@ -53,7 +66,14 @@ export function reviewReasonsFor(input: ReviewInput): string[] {
   }
   const added = input.newTotal - input.previousTotal;
   if (added > LARGE_ADDITION_COST) {
-    reasons.push(`One submission added ${usd(added)}`);
+    const isFirst = input.isFirstSubmission === true;
+    // Empty days would dilute the pace.
+    const daysOfUsage = input.incomingDays.filter((day) => day.totalCost > 0).length;
+    const atHumanPace = planEqFor(added, daysOfUsage) <= FLEET_PLAN_EQ;
+    const problems = isFirst && atHumanPace ? historyProblems(input.history ?? []) : [];
+    if (!isFirst || !atHumanPace || problems.length > 0) {
+      reasons.push(`One submission added ${usd(added)}${problems.length ? ` (${problems[0]})` : ""}`);
+    }
   }
   return reasons;
 }
