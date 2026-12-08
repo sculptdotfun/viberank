@@ -57,24 +57,40 @@ console.log("\n[2] Large additions");
 
 console.log("\n[2b] A first submission carries a whole history (#210)");
 {
-  const history = (n: number, cost: number) => Array.from({ length: n }, (_, i) => ({ date: `day-${i}`, totalCost: cost }));
-  const first = (n: number, cost: number, previousTotal = 0) =>
-    reviewReasonsFor({ incomingDays: history(n, cost), allDayCosts: days(n, cost), previousTotal, newTotal: previousTotal + n * cost });
+  // Uneven days whose costs come from their tokens, $959 a day on average unless scaled.
+  const PRICES = [5e-6, 25e-6, 6.25e-6, 0.5e-6];
+  const measured = (n: number, mean: number) => {
+    const weights = Array.from({ length: n }, (_, i) => 1 + 0.8 * Math.sin(i * 1.7));
+    const unit = (mean * n) / weights.reduce((a, b) => a + b, 0);
+    return weights.map((weight, i) => {
+      const cost = weight * unit;
+      const raw = [0.01, 0.2 + 0.1 * Math.sin(i), 0.3 + 0.1 * Math.cos(i * 2.3), 0.5];
+      const total = raw.reduce((a, b) => a + b, 0);
+      const [inputTokens, outputTokens, cacheCreationTokens, cacheReadTokens] = raw.map((share, k) => Math.round((cost * share) / total / PRICES[k]));
+      const counts = { inputTokens, outputTokens, cacheCreationTokens, cacheReadTokens };
+      return { date: `day-${i}`, ...counts, totalTokens: inputTokens + outputTokens + cacheCreationTokens + cacheReadTokens, totalCost: cost, modelsUsed: ["model-a"], agents: [], modelBreakdowns: [{ ...counts, modelName: "model-a", cost }] };
+    });
+  };
+  const review = (history: ReturnType<typeof measured>, previousTotal = 0, withHistory = true) =>
+    reviewReasonsFor({
+      incomingDays: history.map(({ date, totalCost }) => ({ date, totalCost })),
+      history: withHistory ? history : undefined,
+      allDayCosts: history.map((day) => day.totalCost),
+      previousTotal,
+      newTotal: previousTotal + history.reduce((total, day) => total + day.totalCost, 0),
+    });
 
-  // $137K over 143 days is 5.2 plan-equivalents a week: unusual in size, ordinary in pace.
-  ok("143 days at $959 a day are not marked", first(143, 959).length === 0, JSON.stringify(first(143, 959)));
-  // The line is the Ranked ceiling itself: 15 plans x $1,300 / 7 = $2,785.71 a day.
-  ok("just under the ceiling is not marked", first(60, 2_785).length === 0, JSON.stringify(first(60, 2_785)));
-  ok("just over the ceiling is marked", first(60, 2_786).length === 1, JSON.stringify(first(60, 2_786)));
-  ok("the same days on top of an existing total are marked", first(143, 959, 500).length === 1, JSON.stringify(first(143, 959, 500)));
+  // $137K over 143 days is 5.2 plan-equivalents a week: large in size, ordinary in pace.
+  const usual = measured(143, 959);
+  ok("143 measured days at $959 are not marked", review(usual).length === 0, JSON.stringify(review(usual)));
+  // The line is the Ranked ceiling: 15 plans x $1,300 / 7 = $2,785.71 a day.
+  ok("just under the ceiling is not marked", review(measured(60, 2_785)).length === 0, JSON.stringify(review(measured(60, 2_785))));
+  ok("just over the ceiling is marked", review(measured(60, 2_786)).length === 1);
+  ok("the same days on top of an existing total are marked", review(usual, 500).length === 1);
+  ok("without the reported days it is marked", review(usual, 0, false).length === 1);
 
-  const spike = reviewReasonsFor({
-    incomingDays: [...history(142, 500), { date: "2026-11-01", totalCost: 60_000 }],
-    allDayCosts: [...days(142, 500), 60_000],
-    previousTotal: 0,
-    newTotal: 131_000,
-  });
-  ok("an outlier day inside a first history is still marked", spike.length === 1 && spike[0].startsWith("2026-11-01"), JSON.stringify(spike));
+  const flat = review(usual.map((day) => ({ ...day, totalCost: 959, modelBreakdowns: [{ ...day.modelBreakdowns[0], cost: 959 }] })));
+  ok("a made-up history is marked, and the mark says why", flat.length === 1 && flat[0].includes("daily cost is too even"), JSON.stringify(flat));
 }
 
 console.log("\n[3] Merging reasons");

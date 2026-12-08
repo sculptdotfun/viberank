@@ -674,6 +674,7 @@ export class SupabaseSubmissionsService implements SubmissionsService {
     const incomingDates = new Set(data.ccData.daily.map((d) => d.date));
     const reasons = reviewReasonsFor({
       incomingDays: [...incomingDates].map((date) => ({ date, totalCost: costByDate.get(date) ?? 0 })),
+      history: data.ccData.daily,
       allDayCosts: [...costByDate.values()],
       previousTotal: previous ? Number(previous.total_cost) : 0,
       newTotal: [...costByDate.values()].reduce((sum, cost) => sum + cost, 0),

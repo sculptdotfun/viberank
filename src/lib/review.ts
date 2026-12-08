@@ -1,3 +1,5 @@
+import type { NormalizedDaily } from "./ccusage";
+import { historyProblems } from "./history-check";
 import { FLEET_PLAN_EQ } from "./v2/contract";
 import { planEqFor } from "./v2/trust";
 
@@ -21,13 +23,16 @@ export const OUTLIER_DAY_MEDIAN_MULTIPLE = 20;
 /**
  * One submission adding this much at once is worth a look, even if spread out.
  * The exception is a first submission, which carries a whole history at once: it
- * is marked only when its pace per day of usage is above the Ranked ceiling (#210).
+ * is marked unless its pace per day of usage is at or under the Ranked ceiling and
+ * its days look measured (#210, history-check.ts).
  */
 export const LARGE_ADDITION_COST = 100_000;
 
 export interface ReviewInput {
   /** Days this submission carried (date + that day's cost after the merge). */
   incomingDays: { date: string; totalCost: number }[];
+  /** The submission's days as reported. Without them a large first history is marked. */
+  history?: NormalizedDaily[];
   /** Every day's cost on the profile after the merge, used for the median. */
   allDayCosts: number[];
   /** The row's total before this submission (0 for a new row). */
@@ -59,10 +64,13 @@ export function reviewReasonsFor(input: ReviewInput): string[] {
     }
   }
   const added = input.newTotal - input.previousTotal;
-  const isHistoryAtHumanPace =
-    input.previousTotal === 0 && planEqFor(added, input.incomingDays.length) <= FLEET_PLAN_EQ;
-  if (added > LARGE_ADDITION_COST && !isHistoryAtHumanPace) {
-    reasons.push(`One submission added ${usd(added)}`);
+  if (added > LARGE_ADDITION_COST) {
+    const isFirst = input.previousTotal === 0;
+    const atHumanPace = planEqFor(added, input.incomingDays.length) <= FLEET_PLAN_EQ;
+    const problems = isFirst && atHumanPace ? historyProblems(input.history ?? []) : [];
+    if (!isFirst || !atHumanPace || problems.length > 0) {
+      reasons.push(`One submission added ${usd(added)}${problems.length ? ` (${problems[0]})` : ""}`);
+    }
   }
   return reasons;
 }
