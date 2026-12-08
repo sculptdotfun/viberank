@@ -1,7 +1,18 @@
 import assert from "node:assert/strict";
+import path from "node:path";
 
-const { CCUSAGE, BY_AGENT, ccusageArgs, rejectedFlag, generateReport, parseReport, noUsageHelp, isWsl } =
-  await import("../packages/viberank-cli/lib/ccusage.js");
+const {
+  CCUSAGE,
+  BY_AGENT,
+  ccusageArgs,
+  ccusageEnv,
+  discoverT3AntigravityDirs,
+  rejectedFlag,
+  generateReport,
+  parseReport,
+  noUsageHelp,
+  isWsl,
+} = await import("../packages/viberank-cli/lib/ccusage.js");
 
 let passed = 0;
 const check = (label: string) => { passed++; console.log(`✓ ${label}`); };
@@ -113,6 +124,87 @@ const REPORT = JSON.stringify({ daily: [{ period: "2026-10-25" }], totals: { tot
   assert.equal(isWsl({ platform: "linux", env: {}, readFile: () => "Linux version 6.8.0-45-generic" }), false);
   assert.equal(isWsl({ platform: "darwin", env: { WSL_DISTRO_NAME: "x" } }), false);
   check("WSL is recognised from its environment or kernel string");
+}
+
+{
+  // T3 Code Antigravity ACP discovery & ANTIGRAVITY_DATA_DIR merging.
+  const home = "/home/me";
+  const makeFs = (dirs: string[]) => {
+    const dirSet = new Set(dirs);
+    const isDir = (p: string) => dirSet.has(p);
+    const readdir = (p: string) => {
+      const prefix = p.endsWith("/") ? p : `${p}/`;
+      const children = new Set<string>();
+      for (const d of dirs) {
+        if (d.startsWith(prefix)) {
+          const rest = d.slice(prefix.length).split("/")[0];
+          if (rest) children.add(rest);
+        }
+      }
+      return [...children];
+    };
+    return { isDir, readdir, realpath: (p: string) => p, pathMod: path.posix };
+  };
+
+  // No T3 Code dirs -> env returned untouched.
+  const plainEnv = { PATH: "/usr/bin" };
+  const noT3 = makeFs(["/home/me/.gemini/antigravity-cli/conversations"]);
+  assert.equal(ccusageEnv({ env: plainEnv, home, ...noT3 }), plainEnv);
+  check("ccusageEnv leaves env untouched when no T3 Code Antigravity profiles exist");
+
+  // Explicit ANTIGRAVITY_DATA_DIR is respected without overriding.
+  const explicitEnv = { ANTIGRAVITY_DATA_DIR: "/custom/ag" };
+  const withT3 = makeFs([
+    "/home/me/.gemini/antigravity-cli/conversations",
+    "/home/me/.t3/userdata/providers/antigravity",
+    "/home/me/.t3/userdata/providers/antigravity/prof-b/antigravity-acp/conversations",
+    "/home/me/.t3/userdata/providers/antigravity/prof-a/antigravity-acp/conversations",
+    "/home/me/.t3/userdata/providers/antigravity/prof-empty/antigravity-acp",
+  ]);
+  assert.equal(ccusageEnv({ env: explicitEnv, home, ...withT3 }), explicitEnv);
+  check("ccusageEnv respects an explicit ANTIGRAVITY_DATA_DIR");
+
+  // Discovers T3 Code profiles and merges existing default roots so ccusage does not drop them.
+  const merged = ccusageEnv({ env: plainEnv, home, ...withT3 });
+  assert.equal(
+    merged.ANTIGRAVITY_DATA_DIR,
+    [
+      "/home/me/.gemini/antigravity-cli",
+      "/home/me/.t3/userdata/providers/antigravity/prof-a/antigravity-acp",
+      "/home/me/.t3/userdata/providers/antigravity/prof-b/antigravity-acp",
+    ].join(","),
+  );
+  check("ccusageEnv merges existing default Antigravity roots with T3 Code ACP profiles");
+
+  // Honors T3CODE_HOME (including tilde expansion) and dev state dirs.
+  const customT3 = makeFs([
+    "/home/me/alt-t3/dev/providers/antigravity",
+    "/home/me/alt-t3/dev/providers/antigravity/p1/antigravity-acp/conversations",
+  ]);
+  const found = discoverT3AntigravityDirs({
+    env: { T3CODE_HOME: "~/alt-t3" },
+    home,
+    ...customT3,
+  });
+  assert.deepEqual(found, ["/home/me/alt-t3/dev/providers/antigravity/p1/antigravity-acp"]);
+  check("discoverT3AntigravityDirs honors T3CODE_HOME and dev state directories");
+
+  // Deduplicates symlinked roots via realpath and skips paths containing commas.
+  const dedupFs = makeFs([
+    "/home/me/.gemini/antigravity-acp/conversations",
+    "/home/me/.t3/userdata/providers/antigravity",
+    "/home/me/.t3/userdata/providers/antigravity/linked/antigravity-acp/conversations",
+    "/home/me/.t3/userdata/providers/antigravity/bad,name/antigravity-acp/conversations",
+  ]);
+  const deduped = ccusageEnv({
+    env: plainEnv,
+    home,
+    ...dedupFs,
+    realpath: (p: string) =>
+      p.endsWith("linked/antigravity-acp") ? "/home/me/.gemini/antigravity-acp" : p,
+  });
+  assert.equal(deduped.ANTIGRAVITY_DATA_DIR, "/home/me/.gemini/antigravity-acp");
+  check("ccusageEnv deduplicates aliased roots and skips comma-containing paths");
 }
 
 console.log(`\n${passed} checks passed`);

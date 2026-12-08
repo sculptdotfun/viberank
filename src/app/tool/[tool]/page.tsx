@@ -51,6 +51,9 @@ const TOOL_USAGE: Record<string, { builtin?: string; builtinNote?: string; note?
   opencode: {
     note: "OpenCode core ships no usage meter — ccusage reads its local session storage instead.",
   },
+  antigravity: {
+    note: "ccusage reads Antigravity's local SQLite conversation databases (~/.gemini/antigravity*, ~/.config/antigravity); viberank-cli also picks up Antigravity ACP profiles managed by T3 Code.",
+  },
 };
 
 // Regenerate per-tool boards hourly.

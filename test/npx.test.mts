@@ -102,6 +102,13 @@ const noSymlinks = () => null;
   await assert.rejects(runNpx(["-c", "exit 3"], { timeoutMs: 60_000 }),
     (error: Error & { exitCode?: number }) => error.exitCode === 3);
   check("runNpx runs npx asynchronously and rejects with the exit code");
+
+  const { stdout: envOut } = await runNpx(["-c", "node -p process.env.VIBERANK_TEST_ENV"], {
+    timeoutMs: 60_000,
+    env: { ...process.env, VIBERANK_TEST_ENV: "ag-ok" },
+  });
+  assert.equal(envOut.trim(), "ag-ok");
+  check("runNpx forwards custom env overrides to the child process");
 }
 
 console.log(`\n${passed} checks passed`);

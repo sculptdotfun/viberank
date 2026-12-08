@@ -200,7 +200,7 @@ Without one, the username prompt pre-fills the handle this machine last submitte
 - **"npx viberank-cli" not found** — try `npx viberank-cli@latest` or clear the npx cache with `npx clear-npx-cache`
 - **"Failed to submit data"** — the report that was sent is in `~/.viberank/cc.json`; make sure you are on the latest CLI (`npx viberank-cli@latest`) and retry
 - **"GitHub username not found"** — just type it at the prompt. The CLI no longer pre-fills `git config user.name`, because that is usually a display name and accepting it created profiles belonging to nobody (#141)
-- **"ccusage found no usage"** — the CLI lists where ccusage looked. Run it on the machine (or the side of WSL) where you use your AI coding tools, or point `CLAUDE_CONFIG_DIR` / `CODEX_HOME` at a custom folder
+- **"ccusage found no usage"** — the CLI lists where ccusage looked. Run it on the machine (or the side of WSL) where you use your AI coding tools, or point `CLAUDE_CONFIG_DIR` / `CODEX_HOME` / `ANTIGRAVITY_DATA_DIR` at a custom folder (T3 Code Antigravity ACP profiles under `~/.t3` are discovered automatically)
 - **"There is no terminal here to ask questions in"** — see [Without a terminal](#without-a-terminal)
 - **Autosubmit isn't firing** — `npx viberank-cli status` shows the scheduler's last exit code, the last successful submission, and the last few lines of `~/.viberank/autosubmit.log`. Exit code 127 means the job could not find node: run `npx viberank-cli autosubmit` once to rewrite it
 - **WSL: "systemctl --user daemon-reload failed"** — WSL runs without systemd unless `[boot] systemd=true` is set in `/etc/wsl.conf` (then `wsl --shutdown`). Or run `npx viberank-cli submit --quiet` from cron

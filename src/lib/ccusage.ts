@@ -715,6 +715,9 @@ const TOOL_ALIASES: Record<string, string> = {
   "copilot-cli": "copilot",
   "hermes-agent": "hermes",
   "pi-agent": "pi",
+  "antigravity-cli": "antigravity",
+  "antigravity-acp": "antigravity",
+  agy: "antigravity",
   // DeepSeek Harness (#154). ccusage has no reader for ~/.dsh yet, so these
   // arrive from an exporter; the aliases keep hand-rolled spellings together.
   "deepseek-harness": "deepseek",
