@@ -15,18 +15,22 @@ import type { NormalizedDaily, NormalizedModelBreakdown } from "./ccusage";
 
 /** Smaller days are too noisy to say anything. */
 const MIN_DAY_COST = 50;
-/** ccusage's per-model split adds up to the day to the cent; this leaves room for rounding. */
+/** ccusage's per-model split adds up to the day, in cost and in tokens; this leaves room for rounding. */
 const SPLIT_TOLERANCE = 0.01;
+/** Share of days that may repeat another day's token mix by chance. */
+const MAX_REPEATED_DAYS = 0.05;
 /** Standard deviation over mean of daily cost. Real work has quiet days and heavy days. */
 const MIN_DAY_VARIATION = 0.25;
 /** Days a model needs before its implied prices mean anything (there are four of them). */
 const MIN_MODEL_DAYS = 12;
 /** Typical error allowed when one set of prices explains a model's whole history. */
 const MAX_PRICE_ERROR = 0.15;
+/** How far below zero a token type's average share of the cost may fall. A price is never negative; a tiny column is noise. */
+const MAX_NEGATIVE_SHARE = 0.05;
 /** Share of the total cost that the price check has to reach. */
 const MIN_PRICE_COVERAGE = 0.5;
 
-type HistoryDay = Pick<
+export type HistoryDay = Pick<
   NormalizedDaily,
   "inputTokens" | "outputTokens" | "cacheCreationTokens" | "cacheReadTokens" | "totalCost" | "modelBreakdowns"
 >;
@@ -62,7 +66,8 @@ function solve(matrix: number[][], target: number[]): number[] {
  * Cost is a price per token type times the tokens, so one set of prices has to
  * explain every day of a model. Fits those prices by least squares on relative
  * error and returns the median miss. Not exactly zero on real data: cache
- * writes have two prices and rates change.
+ * writes have two prices and rates change. Infinity when the best fit needs a
+ * negative price.
  */
 function priceError(days: NormalizedModelBreakdown[]): number {
   const raw = days.map((day) => tokensOf(day).map((tokens) => tokens / day.cost));
@@ -71,6 +76,8 @@ function priceError(days: NormalizedModelBreakdown[]): number {
   // The small ridge keeps a token type that is always zero from breaking the solve.
   const normal = scale.map((_, i) => scale.map((__, j) => sum(rows.map((row) => row[i] * row[j])) + (i === j ? 1e-6 * rows.length : 0)));
   const prices = solve(normal, scale.map((_, i) => sum(rows.map((row) => row[i]))));
+  const shares = prices.map((price, i) => (price * sum(rows.map((row) => row[i]))) / rows.length);
+  if (shares.some((share) => !(share >= -MAX_NEGATIVE_SHARE))) return Infinity;
   return medianOf(rows.map((row) => Math.abs(sum(row.map((value, i) => value * prices[i])) - 1)));
 }
 
@@ -80,16 +87,22 @@ export function historyProblems(days: HistoryDay[]): string[] {
   const large = days.filter((day) => day.totalCost >= MIN_DAY_COST);
   if (large.length === 0) return ["no day large enough to check"];
 
-  const splitIsOff = (day: HistoryDay) =>
-    Math.abs(sum((day.modelBreakdowns ?? []).map((model) => model.cost)) - day.totalCost) > day.totalCost * SPLIT_TOLERANCE;
-  if (large.some(splitIsOff)) problems.push("per-model costs don't add up to the day");
+  const splitIsOff = (day: HistoryDay) => {
+    const models = day.modelBreakdowns ?? [];
+    const costGap = Math.abs(sum(models.map((model) => model.cost)) - day.totalCost);
+    const tokens = tokensOf(day);
+    const tokenGap = sum(tokens.map((count, i) => Math.abs(sum(models.map((model) => tokensOf(model)[i])) - count)));
+    return costGap > day.totalCost * SPLIT_TOLERANCE || tokenGap > sum(tokens) * SPLIT_TOLERANCE;
+  };
+  if (large.some(splitIsOff)) problems.push("the per-model split doesn't add up to the day");
 
-  // The mix of token types, to six decimals: equal only when a day was copied, even if rescaled.
+  // The mix of token types, to six decimals, survives rescaling a copied day. A few
+  // repeats can be chance, e.g. days made of a single token type.
   const mixes = large.map((day) => {
     const total = sum(tokensOf(day));
     return tokensOf(day).map((tokens) => (total > 0 ? tokens / total : 0).toFixed(6)).join("/");
   });
-  if (new Set(mixes).size < mixes.length) problems.push("days repeat the same token mix");
+  if (mixes.length - new Set(mixes).size > mixes.length * MAX_REPEATED_DAYS) problems.push("days repeat the same token mix");
 
   const costs = large.map((day) => day.totalCost);
   const mean = sum(costs) / costs.length;

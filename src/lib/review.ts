@@ -1,5 +1,4 @@
-import type { NormalizedDaily } from "./ccusage";
-import { historyProblems } from "./history-check";
+import { historyProblems, type HistoryDay } from "./history-check";
 import { FLEET_PLAN_EQ } from "./v2/contract";
 import { planEqFor } from "./v2/trust";
 
@@ -32,9 +31,11 @@ export interface ReviewInput {
   /** Days this submission carried (date + that day's cost after the merge). */
   incomingDays: { date: string; totalCost: number }[];
   /** The submission's days as reported. Without them a large first history is marked. */
-  history?: NormalizedDaily[];
+  history?: HistoryDay[];
   /** Every day's cost on the profile after the merge, used for the median. */
   allDayCosts: number[];
+  /** True only when there was no row to merge into. An existing row at $0 is not a first submission. */
+  isFirstSubmission?: boolean;
   /** The row's total before this submission (0 for a new row). */
   previousTotal: number;
   /** The row's total after this submission. */
@@ -65,8 +66,10 @@ export function reviewReasonsFor(input: ReviewInput): string[] {
   }
   const added = input.newTotal - input.previousTotal;
   if (added > LARGE_ADDITION_COST) {
-    const isFirst = input.previousTotal === 0;
-    const atHumanPace = planEqFor(added, input.incomingDays.length) <= FLEET_PLAN_EQ;
+    const isFirst = input.isFirstSubmission === true;
+    // Empty days would dilute the pace.
+    const daysOfUsage = input.incomingDays.filter((day) => day.totalCost > 0).length;
+    const atHumanPace = planEqFor(added, daysOfUsage) <= FLEET_PLAN_EQ;
     const problems = isFirst && atHumanPace ? historyProblems(input.history ?? []) : [];
     if (!isFirst || !atHumanPace || problems.length > 0) {
       reasons.push(`One submission added ${usd(added)}${problems.length ? ` (${problems[0]})` : ""}`);

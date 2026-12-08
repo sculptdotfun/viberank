@@ -51,6 +51,10 @@ const all = (results: string[][], problem: string) => results.every((found) => f
 console.log("\n[1] Usage that was measured");
 {
   const clean = runs(() => { const cost = spiky(); return day(cost, tokensFor(cost)); });
+  seed(1);
+  const outputOnly = () => { const cost = spiky(); return day(cost, [0, Math.round(cost / PRICES[1]), 0, 0]); };
+  const few = [...history(() => { const cost = spiky(); return day(cost, tokensFor(cost)); }), outputOnly(), outputOnly(), outputOnly()];
+  ok("three output-only days share a mix by chance", historyProblems(few).length === 0, historyProblems(few));
   ok(`uneven days priced from their tokens pass, ${RUNS} of ${RUNS}`, clean.every((found) => found.length === 0), clean.find((found) => found.length));
 }
 
@@ -69,7 +73,14 @@ console.log("\n[2] Histories that were made up");
   ok("tokens that only roughly match the cost", all(loose, "costs don't follow the tokens"), loose[0]);
 
   const off = runs(() => { const cost = spiky(); return day(cost, tokensFor(cost), cost * 0.9); });
-  ok("a split that misses the day by 10%", all(off, "per-model costs don't add up to the day"), off[0]);
+  ok("a split that misses the day by 10%", all(off, "the per-model split doesn't add up to the day"), off[0]);
+
+  const header = runs(() => { const cost = spiky(); return { ...day(cost, tokensFor(cost)), outputTokens: 1, cacheReadTokens: Math.round(1e9 * random()) }; });
+  ok("a split that explains other tokens than the day's", all(header, "the per-model split doesn't add up to the day"), header[0]);
+
+  // Cost grows with input and falls with output: a perfect fit with an impossible price.
+  const negative = runs(() => { const input = 4e7 + 1.6e8 * random(); const output = 1e7 * random(); return day(input * 5e-6 - output * 15e-6, [input, output, 0, 0].map(Math.round)); });
+  ok("a fit that needs a negative price", all(negative, "costs don't follow the tokens"), negative[0]);
 }
 
 console.log("\n[3] Not enough to tell keeps the doubt");

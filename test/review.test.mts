@@ -71,10 +71,11 @@ console.log("\n[2b] A first submission carries a whole history (#210)");
       return { date: `day-${i}`, ...counts, totalTokens: inputTokens + outputTokens + cacheCreationTokens + cacheReadTokens, totalCost: cost, modelsUsed: ["model-a"], agents: [], modelBreakdowns: [{ ...counts, modelName: "model-a", cost }] };
     });
   };
-  const review = (history: ReturnType<typeof measured>, previousTotal = 0, withHistory = true) =>
+  const review = (history: ReturnType<typeof measured>, previousTotal = 0, withHistory = true, isFirstSubmission = previousTotal === 0) =>
     reviewReasonsFor({
       incomingDays: history.map(({ date, totalCost }) => ({ date, totalCost })),
       history: withHistory ? history : undefined,
+      isFirstSubmission,
       allDayCosts: history.map((day) => day.totalCost),
       previousTotal,
       newTotal: previousTotal + history.reduce((total, day) => total + day.totalCost, 0),
@@ -87,6 +88,10 @@ console.log("\n[2b] A first submission carries a whole history (#210)");
   ok("just under the ceiling is not marked", review(measured(60, 2_785)).length === 0, JSON.stringify(review(measured(60, 2_785))));
   ok("just over the ceiling is marked", review(measured(60, 2_786)).length === 1);
   ok("the same days on top of an existing total are marked", review(usual, 500).length === 1);
+  ok("an existing row at $0 is not a first submission", review(usual, 0, true, false).length === 1);
+  // 60 days at $3,000 are 16.2 plans a week; ten empty days must not bring that to 13.8.
+  const empty = measured(10, 1).map((day, i) => ({ ...day, date: `empty-${i}`, inputTokens: 0, outputTokens: 0, cacheCreationTokens: 0, cacheReadTokens: 0, totalTokens: 0, totalCost: 0, modelBreakdowns: [] }));
+  ok("empty days don't slow the pace", review([...measured(60, 3_000), ...empty]).length === 1);
   ok("without the reported days it is marked", review(usual, 0, false).length === 1);
 
   const flat = review(usual.map((day) => ({ ...day, totalCost: 959, modelBreakdowns: [{ ...day.modelBreakdowns[0], cost: 959 }] })));
