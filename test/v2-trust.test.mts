@@ -55,9 +55,10 @@ console.log("[3] Classification");
   eq("the held reason quotes the review mark", held.heldReason, "Under review: One submission added $120,000");
   eq(
     "above the ceiling is a fleet even when verified",
-    trust.classify({ trust: "verified", planEq: 10.01 }),
-    { cls: "fleets", underReview: false, heldReason: "Above 10 plans a week" }
+    trust.classify({ trust: "verified", planEq: FLEET_PLAN_EQ + 0.01 }),
+    { cls: "fleets", underReview: false, heldReason: `Above ${FLEET_PLAN_EQ} plans a week` }
   );
+  eq("a solo user across several tools, 10.54 plans (#214): ranked", trust.classify({ trust: "verified", planEq: 10.54 }).cls, "ranked");
   eq("above the ceiling beats unverified", trust.classify({ trust: "unverified", planEq: 40 }).cls, "fleets");
   const fleetUnderReview = trust.classify({ trust: "verified", planEq: 20, reviewReasons: ["x"] });
   eq("a fleet keeps its review flag", [fleetUnderReview.cls, fleetUnderReview.underReview], ["fleets", true]);

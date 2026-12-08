@@ -54,7 +54,7 @@ console.log("[2] Demo Open and Fleets");
   const allOpen = await demo.getBoard({ window: "week", cls: "open", limit: 200 });
   ok("open has rows under review", allOpen.rows.some((row) => row.underReview && row.heldReason?.startsWith("Under review")));
   const fleets = await demo.getBoard({ window: "week", cls: "fleets" });
-  ok("fleets are above the ceiling", fleets.rows.every((row) => row.planEq > FLEET_PLAN_EQ && row.heldReason === "Above 10 plans a week"));
+  ok("fleets are above the ceiling", fleets.rows.every((row) => row.planEq > FLEET_PLAN_EQ && row.heldReason === `Above ${FLEET_PLAN_EQ} plans a week`));
 }
 
 console.log("[3] Demo sorts, tools, paging, other windows");

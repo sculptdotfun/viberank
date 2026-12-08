@@ -15,7 +15,7 @@ export const HOME_FAQS = [
   },
   {
     q: "What do Ranked, Open and Fleets mean?",
-    a: "Ranked is the main board: GitHub-verified developers at human scale, up to 10 plan-equivalents a week, with nothing under review. Fleets holds entries above that line, such as teams or agent farms under one name. Open holds everyone else, with the reason shown on the row.",
+    a: "Ranked is the main board: GitHub-verified developers at human scale, up to 15 plan-equivalents a week, with nothing under review. Fleets holds entries above that line, such as teams or agent farms under one name. Open holds everyone else, with the reason shown on the row.",
   },
   {
     q: "Which AI coding tools are supported?",

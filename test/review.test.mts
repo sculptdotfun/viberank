@@ -55,6 +55,28 @@ console.log("\n[2] Large additions");
   ok("a $120K first upload spread over 30 even days is marked once", r.length === 1 && r[0].includes("$120,000"), JSON.stringify(r));
 }
 
+console.log("\n[2b] A first submission carries a whole history (#210)");
+{
+  const history = (n: number, cost: number) => Array.from({ length: n }, (_, i) => ({ date: `day-${i}`, totalCost: cost }));
+  const first = (n: number, cost: number, previousTotal = 0) =>
+    reviewReasonsFor({ incomingDays: history(n, cost), allDayCosts: days(n, cost), previousTotal, newTotal: previousTotal + n * cost });
+
+  // $137K over 143 days is 5.2 plan-equivalents a week: unusual in size, ordinary in pace.
+  ok("143 days at $959 a day are not marked", first(143, 959).length === 0, JSON.stringify(first(143, 959)));
+  // The line is the Ranked ceiling itself: 15 plans x $1,300 / 7 = $2,785.71 a day.
+  ok("just under the ceiling is not marked", first(60, 2_785).length === 0, JSON.stringify(first(60, 2_785)));
+  ok("just over the ceiling is marked", first(60, 2_786).length === 1, JSON.stringify(first(60, 2_786)));
+  ok("the same days on top of an existing total are marked", first(143, 959, 500).length === 1, JSON.stringify(first(143, 959, 500)));
+
+  const spike = reviewReasonsFor({
+    incomingDays: [...history(142, 500), { date: "2026-11-01", totalCost: 60_000 }],
+    allDayCosts: [...days(142, 500), 60_000],
+    previousTotal: 0,
+    newTotal: 131_000,
+  });
+  ok("an outlier day inside a first history is still marked", spike.length === 1 && spike[0].startsWith("2026-11-01"), JSON.stringify(spike));
+}
+
 console.log("\n[3] Merging reasons");
 {
   ok("repeats are dropped", mergeReviewReasons(["a", "b"], ["b", "c"]).join() === "a,b,c");

@@ -12,7 +12,7 @@ export const revalidate = 300;
 
 export const metadata: Metadata = {
   title: "Fleets — Teams, Relays and Agent Farms | viberank",
-  description: `Entries above ${FLEET_PLAN_EQ} plan-equivalents a week: teams, relays and agent pipelines. Listed in public with what they declared, never ranked against one person.`,
+  description: `Entries above ${FLEET_PLAN_EQ} plan-equivalents a week: mostly teams, relays and agent pipelines. Listed in public, never ranked against one person.`,
   alternates: { canonical: `${SITE}/fleets` },
   openGraph: {
     title: "Fleets · viberank",
@@ -30,8 +30,8 @@ export default async function FleetsPage() {
       <NavBar />
       <main className="vr-in">
         <PageHead eyebrow={<span>Above {FLEET_PLAN_EQ} plans a week</span>} title="Fleets.">
-          Teams, relays and agent pipelines run at a scale no one person on one plan reaches. They stay public here, with
-          what they declared, so the Ranked board stays a contest between people.
+          Entries land here by usage alone; nobody has to be a team. Above this line it is mostly teams, relays and agent
+          pipelines. They stay public here, so the Ranked board stays a contest between people.
         </PageHead>
         <BoardWithMe initial={board} failed={failed} windows={["week", "month", "all"]} classes={["fleets"]} syncUrl anchorId="fleets" />
       </main>
